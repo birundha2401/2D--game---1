@@ -21,8 +21,8 @@
     height: (gameConfig.room && gameConfig.room.height) || 400,
   };
 
-  const DEFAULT_LEVEL_ID = 2;
-  const IMPLEMENTED_LEVEL_IDS = [1, 2];
+  const DEFAULT_LEVEL_ID = 3;
+  const IMPLEMENTED_LEVEL_IDS = [1, 2, 3, 4, 5];
 
   let player = null;
   let rhythmManager = null;
@@ -32,16 +32,19 @@
   let activeLevel = getLevelById(DEFAULT_LEVEL_ID) || levelConfigs[0] || {
     id: 1,
     name: "Training Room",
+    difficulty: "Easy",
     description: "Introductory stage with no time pressure.",
+    layoutVariant: "training-standard",
     spawn: { x: 176, y: 250 },
     doors: [],
     danceSequences: [],
     obstacles: { blockers: [], platforms: [] },
   };
+  let activeSequenceIndex = 0;
   let levelCompleted = false;
 
   /**
-   * Looks up a supported level configuration (Levels 1-2 only in Phase 12).
+   * Looks up an implemented level configuration (Levels 1-5).
    *
    * @param {number} levelId
    * @returns {object | null}
@@ -261,14 +264,25 @@
     // Decorative center dance arena emblem (static).
     const centerX = ROOM_BOUNDS.x + ROOM_BOUNDS.width / 2;
     const centerY = ROOM_BOUNDS.y + ROOM_BOUNDS.height / 2;
+    const variant = activeLevel && activeLevel.layoutVariant ? activeLevel.layoutVariant : "training-standard";
 
-    ctx.strokeStyle = COLORS.floorCenterRing;
+    ctx.strokeStyle =
+      variant === "grand-finale"
+        ? "rgba(250, 204, 21, 0.3)"
+        : variant === "rhythm-rush"
+          ? "rgba(232, 121, 249, 0.28)"
+          : COLORS.floorCenterRing;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(centerX, centerY, 72, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = "rgba(34, 211, 238, 0.2)";
+    ctx.strokeStyle =
+      variant === "mirror-arena"
+        ? "rgba(168, 85, 247, 0.32)"
+        : variant === "grand-finale"
+          ? "rgba(244, 63, 94, 0.28)"
+          : "rgba(34, 211, 238, 0.2)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(centerX, centerY - 46);
@@ -277,6 +291,33 @@
     ctx.lineTo(centerX - 46, centerY);
     ctx.closePath();
     ctx.stroke();
+
+    // Level-specific subtle floor layout markers (Mirror Madness axis, Rhythm Rush lanes, Finale crest).
+    if (variant === "mirror-arena") {
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(centerX, ROOM_BOUNDS.y + 12);
+      ctx.lineTo(centerX, ROOM_BOUNDS.y + ROOM_BOUNDS.height - 12);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (variant === "rhythm-rush") {
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.22)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(
+        ROOM_BOUNDS.x + 110,
+        ROOM_BOUNDS.y + 36,
+        ROOM_BOUNDS.width - 220,
+        ROOM_BOUNDS.height - 72
+      );
+    } else if (variant === "grand-finale") {
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.24)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, 108, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
@@ -510,13 +551,14 @@
   }
 
   /**
-   * Displays the active level number, name, and instructions in the HUD & banner.
+   * Displays the active level number, name, difficulty, and instructions in the HUD & banner.
    *
    * @param {object} level
    */
   function updateLevelBanner(level) {
     const hudLevelEl = document.getElementById("hud-level");
     const titleEl = document.getElementById("level-title");
+    const difficultyEl = document.getElementById("level-difficulty");
     const descEl = document.getElementById("level-description");
 
     if (hudLevelEl) {
@@ -527,15 +569,34 @@
       titleEl.textContent = "Level " + (level.id || 1) + " — " + (level.name || "Training Room");
     }
 
+    if (difficultyEl) {
+      difficultyEl.textContent = level.difficulty || "Easy";
+    }
+
     if (descEl) {
-      descEl.textContent =
-        (level.description || "Learn basic dance sequences with no time pressure.") +
-        " Move with WASD, dance with Arrow Keys, then walk to the unlocked EXIT.";
+      const seqCount = Array.isArray(level.danceSequences) ? level.danceSequences.length : 1;
+      const doorCount = Array.isArray(level.doors) ? level.doors.length : 1;
+      const hint =
+        doorCount > 1
+          ? " Complete all " + seqCount + " sequences to unlock " + doorCount + " doors, then reach the EXIT."
+          : " Move with WASD, dance with Arrow Keys, then walk to the unlocked EXIT.";
+      descEl.textContent = (level.description || "") + hint;
+    }
+
+    if (typeof document.querySelectorAll === "function") {
+      const buttons = document.querySelectorAll(".level-select-btn");
+      for (let i = 0; i < buttons.length; i += 1) {
+        const btn = buttons[i];
+        const btnLevel = Number(btn.getAttribute("data-level-id"));
+        if (btn.classList) {
+          btn.classList.toggle("is-active", btnLevel === level.id);
+        }
+      }
     }
   }
 
   /**
-   * Checks whether the player has reached an unlocked exit door to complete the active level.
+   * Checks whether all level doors are unlocked and the player has reached the exit door.
    *
    * @param {HTMLElement | null} statusMessageEl
    */
@@ -544,18 +605,23 @@
       return;
     }
 
-    const playerRect = player.getBounds();
+    if (!doorManager.areAllUnlocked()) {
+      return;
+    }
+
+    const doors = doorManager.getDoors();
+    const exitDoors = doors.filter(function (door) {
+      return door.id.indexOf("exit") !== -1 || door.side === "right";
+    });
+    const targetDoors = exitDoors.length > 0 ? exitDoors : doors;
+
     const hitDoors = global.Collision.checkDoorCollisions(
-      playerRect,
-      doorManager.getDoors(),
+      player.getBounds(),
+      targetDoors,
       2
     );
 
-    const reachedUnlockedExit = hitDoors.some(function (door) {
-      return !door.isLocked;
-    });
-
-    if (!reachedUnlockedExit) {
+    if (hitDoors.length === 0) {
       return;
     }
 
@@ -648,7 +714,7 @@
   }
 
   /**
-   * Handles door unlocking and status messaging when a dance sequence completes.
+   * Handles door unlocking and multi-sequence progression within the active level.
    *
    * @param {{ sequenceId: string, sequenceLabel: string }} info
    * @param {HTMLElement | null} statusMessageEl
@@ -660,11 +726,41 @@
     }
 
     const unlockedDoors = doorManager.unlockBySequenceId(info.sequenceId);
+    const sequences = Array.isArray(activeLevel.danceSequences)
+      ? activeLevel.danceSequences
+      : [];
+
+    if (activeSequenceIndex + 1 < sequences.length && rhythmManager) {
+      activeSequenceIndex += 1;
+      rhythmManager.loadFromLevel(activeLevel, activeSequenceIndex);
+
+      const nextMsg =
+        "Door unlocked (" +
+        (unlockedDoors[0] ? unlockedDoors[0].id : "door") +
+        ")! Next sequence (" +
+        (activeSequenceIndex + 1) +
+        "/" +
+        sequences.length +
+        "): " +
+        rhythmManager.sequenceLabel;
+
+      if (statusMessageEl) {
+        statusMessageEl.textContent = nextMsg;
+      }
+
+      console.log("[Dance Escape]", nextMsg);
+      return;
+    }
+
     if (unlockedDoors.length === 0) {
       return;
     }
 
-    const unlockMessage = "Exit door unlocked!";
+    const unlockMessage =
+      doorManager.getDoors().length > 1
+        ? "All doors unlocked! Reach the right EXIT!"
+        : "Exit door unlocked!";
+
     if (statusMessageEl) {
       statusMessageEl.textContent = unlockMessage;
     }
@@ -720,7 +816,7 @@
   }
 
   /**
-   * Loads an implemented level (Level 1 or Level 2) across all active subsystems.
+   * Loads an implemented level (Levels 1-5) independently without automatic progression.
    *
    * @param {number} levelId
    * @param {HTMLElement | null} [statusMessageEl]
@@ -729,11 +825,12 @@
   function loadLevel(levelId, statusMessageEl) {
     const level = getLevelById(levelId);
     if (!level) {
-      console.warn("[Dance Escape] Level not implemented in Phase 12:", levelId);
+      console.warn("[Dance Escape] Level not found:", levelId);
       return false;
     }
 
     activeLevel = level;
+    activeSequenceIndex = 0;
     levelCompleted = false;
 
     const statusEl = statusMessageEl || document.getElementById("status-message");
@@ -758,10 +855,32 @@
     if (statusEl) {
       statusEl.textContent =
         "Level " + activeLevel.id + ": " + activeLevel.name +
-        " — Complete the sequence and reach the exit.";
+        " (" + (activeLevel.difficulty || "Easy") + ") — Complete the sequence and reach the exit.";
     }
 
     return true;
+  }
+
+  /**
+   * Attaches click handlers to the manual level selector buttons (Levels 1-5).
+   *
+   * @param {HTMLElement | null} statusMessageEl
+   */
+  function initLevelSelector(statusMessageEl) {
+    if (typeof document.querySelectorAll !== "function") {
+      return;
+    }
+
+    const buttons = document.querySelectorAll(".level-select-btn");
+    for (let i = 0; i < buttons.length; i += 1) {
+      buttons[i].addEventListener("click", function () {
+        const targetId = Number(this.getAttribute("data-level-id"));
+        loadLevel(targetId, statusMessageEl);
+        if (typeof this.blur === "function") {
+          this.blur();
+        }
+      });
+    }
   }
 
   /**
@@ -784,7 +903,8 @@
     }
 
     if (obstacleManager) {
-      obstacleManager.draw(ctx);
+      obstacleManager.drawPlatforms(ctx);
+      obstacleManager.drawBlockers(ctx);
     }
 
     if (player) {
@@ -823,13 +943,17 @@
       lastTimestamp = now;
       const deltaTime = Math.min(Math.max(rawDelta, 0), 0.05);
 
+      const blockerColliders = obstacleManager ? obstacleManager.getColliders() : [];
+      const solidColliders = wallColliders.concat(blockerColliders);
+
       if (obstacleManager) {
         obstacleManager.update(deltaTime);
+        if (player) {
+          obstacleManager.applyPlatformCarry(player, ROOM_BOUNDS, solidColliders);
+        }
       }
 
       if (player) {
-        const blockerColliders = obstacleManager ? obstacleManager.getColliders() : [];
-        const solidColliders = wallColliders.concat(blockerColliders);
         player.update(deltaTime, ROOM_BOUNDS, { colliders: solidColliders });
 
         if (obstacleManager) {
@@ -858,6 +982,9 @@
     } else {
       startButton.addEventListener("click", function () {
         handleStartClick(statusMessage);
+        if (typeof startButton.blur === "function") {
+          startButton.blur();
+        }
       });
     }
 
@@ -866,6 +993,7 @@
     doorManager = initDoors();
     obstacleManager = initObstacles();
     rhythmManager = initRhythm(statusMessage);
+    initLevelSelector(statusMessage);
 
     loadLevel(DEFAULT_LEVEL_ID, statusMessage);
 
@@ -888,14 +1016,14 @@
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 12 initialized. Level:",
+      "[Dance Escape] Phase 13 initialized. Active Level:",
       activeLevel.id + " (" + activeLevel.name + ")",
-      "| Levels configured:",
+      "| Levels available:",
       levelConfigs.length + "/" + plannedLevels,
       "| Blockers:",
       obstacleManager ? obstacleManager.blockers.length : 0,
-      "| Sequence:",
-      rhythmManager ? rhythmManager.sequenceLabel + " (" + rhythmManager.sequence.length + " steps)" : "none"
+      "| Platforms:",
+      obstacleManager ? obstacleManager.platforms.length : 0
     );
   }
 

@@ -95,10 +95,13 @@
       this.incorrectInputs = 0;
       this.isComplete = this.sequence.length === 0;
       this.lastFeedbackType = null;
-      this.lastMessage =
-        this.sequence.length > 0
-          ? "Enter moves with Arrow Keys."
-          : "No active sequence configured.";
+      if (this.sequence.length > 0) {
+        this.lastMessage = this.mirrored
+          ? "Mirrored sequence active (directions reversed)! Enter with Arrow Keys."
+          : "Enter moves with Arrow Keys.";
+      } else {
+        this.lastMessage = "No active sequence configured.";
+      }
 
       this.clearFlash();
       this.renderUI();
@@ -304,7 +307,9 @@
       } = this.elements;
 
       if (nameEl) {
-        nameEl.textContent = this.sequenceLabel;
+        nameEl.textContent = this.mirrored
+          ? this.sequenceLabel + " (MIRRORED)"
+          : this.sequenceLabel;
       }
 
       if (progressEl) {

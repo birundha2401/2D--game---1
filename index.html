@@ -45,10 +45,23 @@
       </div>
 
       <div id="level-banner" class="level-banner" aria-label="Active level info">
-        <span id="level-title" class="level-title">Level 1 — Training Room</span>
-        <span id="level-description" class="level-description">
-          Move with WASD, complete the 4-step Arrow Key sequence, and reach the unlocked exit.
-        </span>
+        <div class="level-banner-main">
+          <div class="level-title-row">
+            <span id="level-title" class="level-title">Level 1 — Training Room</span>
+            <span id="level-difficulty" class="level-difficulty">Easy</span>
+          </div>
+          <span id="level-description" class="level-description">
+            Move with WASD, complete the Arrow Key sequence, and reach the unlocked exit.
+          </span>
+        </div>
+        <div id="level-selector" class="level-selector" aria-label="Select level to test">
+          <span class="level-selector-label">Level:</span>
+          <button type="button" class="level-select-btn" data-level-id="1">1</button>
+          <button type="button" class="level-select-btn" data-level-id="2">2</button>
+          <button type="button" class="level-select-btn" data-level-id="3">3</button>
+          <button type="button" class="level-select-btn" data-level-id="4">4</button>
+          <button type="button" class="level-select-btn" data-level-id="5">5</button>
+        </div>
       </div>
 
       <div

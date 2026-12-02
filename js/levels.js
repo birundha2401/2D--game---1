@@ -225,7 +225,7 @@
           id: "l4-seq-2",
           label: "Tempo Surge",
           length: 7,
-          mirrored: false,
+          mirrored: true,
           patternPlaceholder: ["right", "up", "left", "down", "right", "down", "up"],
         },
       ],
