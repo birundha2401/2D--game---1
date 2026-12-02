@@ -1,0 +1,133 @@
+/* Basic page reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+/* Dark background and centered layout */
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(circle at top, #1b2238 0%, #0d101b 70%);
+  color: #f3f5f9;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+/* Centered game container */
+.game-container {
+  width: 100%;
+  max-width: 720px;
+  padding: 2rem;
+  background-color: #151a2c;
+  border: 1px solid #2b3454;
+  border-radius: 12px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  text-align: center;
+}
+
+/* Title styling */
+.game-title {
+  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(96, 165, 250, 0.45);
+}
+
+/* Simple placeholder area for the future game stage */
+.game-placeholder {
+  width: 100%;
+  min-height: 280px;
+  padding: 1.5rem;
+  background-color: #0e1320;
+  border: 2px dashed #344068;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.placeholder-label {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.status-message {
+  font-size: 0.95rem;
+  color: #cbd5e1;
+}
+
+/* Basic button styling */
+.game-controls {
+  display: flex;
+  justify-content: center;
+}
+
+.start-button {
+  padding: 0.85rem 2.25rem;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #0b101b;
+  background-color: #38bdf8;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.start-button:hover {
+  background-color: #7dd3fc;
+}
+
+.start-button:active {
+  transform: translateY(1px);
+}
+
+.start-button:focus-visible {
+  outline: 3px solid #bae6fd;
+  outline-offset: 3px;
+}
+
+/* Simple responsive adjustments */
+@media (max-width: 600px) {
+  body {
+    padding: 1rem;
+  }
+
+  .game-container {
+    padding: 1.25rem;
+    gap: 1.25rem;
+  }
+
+  .game-placeholder {
+    min-height: 210px;
+    padding: 1rem;
+  }
+
+  .start-button {
+    width: 100%;
+  }
+}
+
