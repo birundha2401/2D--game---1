@@ -30,6 +30,8 @@
   let obstacleManager = null;
   let hudManager = null;
   let gameStateManager = null;
+  let audioManager = null;
+  let effectsManager = null;
   let wallColliders = [];
   let activeLevel = getLevelById(DEFAULT_LEVEL_ID) || levelConfigs[0] || {
     id: 1,
@@ -687,6 +689,13 @@
       });
     }
 
+    if (audioManager) {
+      audioManager.playVictory();
+    }
+    if (effectsManager) {
+      effectsManager.triggerLevelComplete(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+    }
+
     console.log("[Dance Escape]", completionMessage);
   }
 
@@ -725,11 +734,15 @@
       });
     }
 
+    if (audioManager) {
+      audioManager.playGameOver();
+    }
+
     console.log("[Dance Escape]", timeUpMessage);
   }
 
   /**
-   * Synchronizes gameplay controls (WASD & Arrow Keys) so they are active only in PLAYING state.
+   * Synchronizes gameplay controls, music, and victory animation with current state.
    *
    * @param {string} state
    */
@@ -737,13 +750,67 @@
     const isPlaying = global.GAME_STATES
       ? state === global.GAME_STATES.PLAYING
       : state === "PLAYING";
+    const isWon = global.GAME_STATES
+      ? state === global.GAME_STATES.WON
+      : state === "WON";
 
     if (player && typeof player.setEnabled === "function") {
       player.setEnabled(isPlaying);
     }
+    if (player && typeof player.setVictoryAnimation === "function") {
+      player.setVictoryAnimation(isWon);
+    }
     if (rhythmManager && typeof rhythmManager.setEnabled === "function") {
       rhythmManager.setEnabled(isPlaying);
     }
+    if (audioManager) {
+      if (isPlaying) {
+        audioManager.startMusic();
+      } else {
+        audioManager.stopMusic();
+      }
+    }
+  }
+
+  /**
+   * Initializes AudioManager and binds the Mute/Unmute toggle button.
+   *
+   * @returns {AudioManager | null}
+   */
+  function initAudio() {
+    if (typeof global.AudioManager !== "function") {
+      console.error("[Dance Escape] AudioManager class not found.");
+      return null;
+    }
+
+    const muteBtn = document.getElementById("mute-button");
+    const bpm = (gameConfig.settings && gameConfig.settings.defaultBpm) || 110;
+    const manager = new global.AudioManager({ bpm, muteButton: muteBtn });
+
+    if (muteBtn) {
+      muteBtn.addEventListener("click", function () {
+        manager.toggleMute();
+        if (typeof muteBtn.blur === "function") {
+          muteBtn.blur();
+        }
+      });
+    }
+
+    return manager;
+  }
+
+  /**
+   * Initializes canvas particle/ring/popup visual effects manager.
+   *
+   * @returns {EffectsManager | null}
+   */
+  function initEffects() {
+    if (typeof global.EffectsManager !== "function") {
+      console.error("[Dance Escape] EffectsManager class not found.");
+      return null;
+    }
+
+    return new global.EffectsManager();
   }
 
   /**
@@ -930,6 +997,21 @@
       ? activeLevel.danceSequences
       : [];
 
+    if (effectsManager && player) {
+      effectsManager.triggerSequenceSuccess(
+        player.x + player.width / 2,
+        player.y + player.height / 2
+      );
+    }
+    if (audioManager && unlockedDoors.length > 0) {
+      audioManager.playDoorUnlock();
+    }
+    if (effectsManager && unlockedDoors.length > 0) {
+      for (let i = 0; i < unlockedDoors.length; i += 1) {
+        effectsManager.triggerDoorUnlock(unlockedDoors[i]);
+      }
+    }
+
     if (activeSequenceIndex + 1 < sequences.length && rhythmManager) {
       activeSequenceIndex += 1;
       rhythmManager.loadFromLevel(activeLevel, activeSequenceIndex);
@@ -1005,9 +1087,35 @@
         correctEl: document.getElementById("sequence-correct"),
         incorrectEl: document.getElementById("sequence-incorrect"),
       },
-      onCorrectMove: function () {
+      onCorrectMove: function (info) {
         if (hudManager) {
           hudManager.awardMovePoints();
+        }
+        if (player && typeof player.triggerDanceAnimation === "function") {
+          player.triggerDanceAnimation(info.direction);
+        }
+        if (audioManager) {
+          audioManager.playDanceCorrect(info.currentIndex);
+        }
+        if (effectsManager && player) {
+          effectsManager.triggerMoveSuccess(
+            player.x + player.width / 2,
+            player.y + player.height / 2
+          );
+        }
+      },
+      onIncorrectMove: function () {
+        if (player && typeof player.triggerAlertAnimation === "function") {
+          player.triggerAlertAnimation();
+        }
+        if (audioManager) {
+          audioManager.playDanceIncorrect();
+        }
+        if (effectsManager && player) {
+          effectsManager.triggerMoveError(
+            player.x + player.width / 2,
+            player.y + player.height / 2
+          );
         }
       },
       onSequenceComplete: function (info) {
@@ -1046,6 +1154,9 @@
 
     updateLevelBanner(activeLevel);
 
+    if (effectsManager) {
+      effectsManager.clear();
+    }
     if (hudManager) {
       hudManager.loadFromLevel(activeLevel);
     }
@@ -1147,6 +1258,10 @@
     if (player) {
       player.draw(ctx);
     }
+
+    if (effectsManager) {
+      effectsManager.draw(ctx);
+    }
   }
 
   /**
@@ -1198,6 +1313,9 @@
 
           if (player) {
             player.update(deltaTime, ROOM_BOUNDS, { colliders: solidColliders });
+            if (player.isMoving && audioManager) {
+              audioManager.playMoveStep();
+            }
 
             if (obstacleManager) {
               obstacleManager.resolvePlayerOverlap(player, ROOM_BOUNDS);
@@ -1206,6 +1324,12 @@
             checkLevelCompletion(statusMessageEl);
           }
         }
+      } else if (player && typeof player.updateAnimation === "function") {
+        player.updateAnimation(deltaTime);
+      }
+
+      if (effectsManager) {
+        effectsManager.update(deltaTime);
       }
 
       renderFrame(ctx);
@@ -1234,6 +1358,8 @@
     }
 
     wallColliders = initCollisions();
+    audioManager = initAudio();
+    effectsManager = initEffects();
     player = initPlayer();
     doorManager = initDoors();
     obstacleManager = initObstacles();
@@ -1268,13 +1394,18 @@
       getProgress: function () {
         return gameStateManager ? gameStateManager.getProgress() : null;
       },
+      getAudioState: function () {
+        return audioManager
+          ? { muted: audioManager.isMuted(), musicPlaying: audioManager.musicPlaying }
+          : null;
+      },
     };
 
     const plannedLevels =
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 16 initialized. State:",
+      "[Dance Escape] Phase 17 initialized. State:",
       gameStateManager ? gameStateManager.getState() : "MENU",
       "| Active Level:",
       activeLevel.id + " (" + activeLevel.name + ")",

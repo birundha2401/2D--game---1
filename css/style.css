@@ -123,6 +123,31 @@ body {
   outline-offset: 3px;
 }
 
+.mute-button {
+  padding: 0.72rem 1.15rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  background-color: #161f3d;
+  border: 1px solid rgba(129, 140, 248, 0.55);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.mute-button:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+.mute-button.is-muted {
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.6);
+  background-color: rgba(58, 18, 34, 0.75);
+}
+
 /* Main game stage wrapper: HUD bar + play area + bottom instructions */
 .game-stage {
   display: flex;
@@ -318,21 +343,27 @@ body {
   aspect-ratio: 900 / 500;
 }
 
-/* Phase 15: Game State Overlay Screens (MENU, WON, LOST) */
+/* Phase 15-17: Game State Overlay Screens with subtle transitions */
 .stage-overlay {
   position: absolute;
   inset: 0;
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
   background-color: rgba(7, 10, 22, 0.84);
   backdrop-filter: blur(4px);
   z-index: 5;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 
 .stage-overlay.is-active {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .overlay-card {
@@ -348,6 +379,12 @@ body {
   align-items: center;
   gap: 0.75rem;
   text-align: center;
+  transform: translateY(10px) scale(0.97);
+  transition: transform 0.25s ease;
+}
+
+.stage-overlay.is-active .overlay-card {
+  transform: translateY(0) scale(1);
 }
 
 .overlay-card.is-victory {

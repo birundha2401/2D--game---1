@@ -56,7 +56,12 @@
       this.spriteSrc = options.spriteSrc || "assets/player-spritesheet.png";
       this.frameWidth = options.frameWidth || 64;
       this.frameHeight = options.frameHeight || 64;
+      this.frameCount = 4;
       this.frameIndex = 0;
+      this.animTimer = 0;
+      this.actionAnimTimer = 0;
+      this.isMoving = false;
+      this.victoryMode = false;
 
       this.spriteSheet = null;
       this.spriteLoaded = false;
@@ -104,6 +109,10 @@
       this.animationState = "idle";
       this.facing = "down";
       this.frameIndex = 0;
+      this.animTimer = 0;
+      this.actionAnimTimer = 0;
+      this.isMoving = false;
+      this.victoryMode = false;
       this.resetInput();
 
       this.loadSprite();
@@ -295,6 +304,10 @@
       let targetX = this.x;
       let targetY = this.y;
 
+      const dxRaw = dx;
+      const dyRaw = dy;
+      this.isMoving = dxRaw !== 0 || dyRaw !== 0;
+
       if (dx !== 0 || dy !== 0) {
         if (dx !== 0 && dy !== 0) {
           const invSqrt2 = 1 / Math.SQRT2;
@@ -325,6 +338,93 @@
         this.x = targetX;
         this.y = targetY;
         this.clampToBounds(roomBounds);
+      }
+
+      this.updateAnimation(deltaTime);
+    }
+
+    /**
+     * Triggers a brief directional dance animation pose without interrupting movement.
+     *
+     * @param {"up" | "down" | "left" | "right"} direction
+     */
+    triggerDanceAnimation(direction) {
+      const map = {
+        up: "danceUp",
+        down: "danceDown",
+        left: "danceLeft",
+        right: "danceRight",
+      };
+      this.animationState = map[direction] || "danceDown";
+      this.frameIndex = 0;
+      this.animTimer = 0;
+      this.actionAnimTimer = 0.36;
+    }
+
+    /**
+     * Triggers a brief alert flash pose when an incorrect dance move is entered.
+     */
+    triggerAlertAnimation() {
+      this.animationState = "alert";
+      this.frameIndex = 0;
+      this.animTimer = 0;
+      this.actionAnimTimer = 0.28;
+    }
+
+    /**
+     * Toggles the celebratory victory animation loop.
+     *
+     * @param {boolean} active
+     */
+    setVictoryAnimation(active) {
+      this.victoryMode = Boolean(active);
+      if (this.victoryMode) {
+        this.animationState = "victory";
+        this.frameIndex = 0;
+        this.animTimer = 0;
+      } else if (this.actionAnimTimer <= 0) {
+        this.animationState = this.isMoving ? "walk" : "idle";
+      }
+    }
+
+    /**
+     * Advances sprite sheet animation frames smoothly based on current state.
+     *
+     * @param {number} deltaTime
+     */
+    updateAnimation(deltaTime) {
+      if (typeof deltaTime !== "number" || deltaTime <= 0) {
+        return;
+      }
+
+      let fps = 4;
+
+      if (this.victoryMode) {
+        this.animationState = "victory";
+        fps = 7;
+      } else if (this.actionAnimTimer > 0) {
+        this.actionAnimTimer = Math.max(0, this.actionAnimTimer - deltaTime);
+        fps = 12;
+        if (this.actionAnimTimer === 0) {
+          this.animationState = this.isMoving ? "walk" : "idle";
+          this.frameIndex = 0;
+          this.animTimer = 0;
+        }
+      } else {
+        const nextState = this.isMoving ? "walk" : "idle";
+        if (this.animationState !== nextState) {
+          this.animationState = nextState;
+          this.frameIndex = 0;
+          this.animTimer = 0;
+        }
+        fps = this.isMoving ? 10 : 4;
+      }
+
+      this.animTimer += deltaTime;
+      const frameDuration = 1 / fps;
+      while (this.animTimer >= frameDuration) {
+        this.animTimer -= frameDuration;
+        this.frameIndex = (this.frameIndex + 1) % this.frameCount;
       }
     }
 

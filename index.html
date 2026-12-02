@@ -14,6 +14,8 @@
   <script src="js/obstacles.js" defer></script>
   <script src="js/hud.js" defer></script>
   <script src="js/game-state.js" defer></script>
+  <script src="js/audio.js" defer></script>
+  <script src="js/effects.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -23,6 +25,9 @@
       <div class="game-controls">
         <button id="start-button" class="start-button" type="button">
           Start Game
+        </button>
+        <button id="mute-button" class="mute-button" type="button" aria-pressed="false">
+          Mute Audio
         </button>
         <p id="status-message" class="status-message" role="status" aria-live="polite">
           Press Start Game to begin.

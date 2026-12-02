@@ -38,6 +38,8 @@
       this.elements = options.elements || {};
       this.onCorrectMove =
         typeof options.onCorrectMove === "function" ? options.onCorrectMove : null;
+      this.onIncorrectMove =
+        typeof options.onIncorrectMove === "function" ? options.onIncorrectMove : null;
       this.onSequenceComplete =
         typeof options.onSequenceComplete === "function" ? options.onSequenceComplete : null;
       this.enabled = true;
@@ -254,6 +256,11 @@
 
       this.triggerFlash("incorrect");
       this.renderUI();
+
+      if (this.onIncorrectMove) {
+        this.onIncorrectMove({ direction, expected });
+      }
+
       return { valid: false, complete: false, expected };
     }
 
