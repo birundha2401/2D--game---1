@@ -212,18 +212,48 @@
     }
 
     /**
-     * Updates player position using deltaTime and clamps inside roomBounds.
+     * Returns the player's axis-aligned bounding box.
+     *
+     * @returns {{ x: number, y: number, width: number, height: number }}
+     */
+    getBounds() {
+      return {
+        x: this.x,
+        y: this.y,
+        width: this.width,
+        height: this.height,
+      };
+    }
+
+    /**
+     * Updates player position using deltaTime and resolves AABB collisions.
      *
      * @param {number} deltaTime Elapsed frame time in seconds.
      * @param {{ x: number, y: number, width: number, height: number }} [roomBounds]
+     * @param {{
+     *   colliders?: Array<{ x: number, y: number, width: number, height: number }>,
+     *   inputOverride?: { up?: boolean, down?: boolean, left?: boolean, right?: boolean },
+     *   up?: boolean, down?: boolean, left?: boolean, right?: boolean
+     * }} [optionsOrInput]
      * @param {{ up?: boolean, down?: boolean, left?: boolean, right?: boolean }} [inputOverride]
      */
-    update(deltaTime, roomBounds, inputOverride) {
+    update(deltaTime, roomBounds, optionsOrInput, inputOverride) {
       if (typeof deltaTime !== "number" || deltaTime <= 0) {
         return;
       }
 
-      const input = inputOverride || this.activeDirections;
+      const hasCollisionOpts =
+        optionsOrInput &&
+        (Array.isArray(optionsOrInput.colliders) ||
+          Object.prototype.hasOwnProperty.call(optionsOrInput, "inputOverride"));
+      const colliders = hasCollisionOpts && Array.isArray(optionsOrInput.colliders)
+        ? optionsOrInput.colliders
+        : [];
+      const input =
+        inputOverride ||
+        (hasCollisionOpts ? optionsOrInput.inputOverride : optionsOrInput) ||
+        this.activeDirections;
+
       let dx = 0;
       let dy = 0;
 
@@ -231,6 +261,9 @@
       if (input.right) dx += 1;
       if (input.up) dy -= 1;
       if (input.down) dy += 1;
+
+      let targetX = this.x;
+      let targetY = this.y;
 
       if (dx !== 0 || dy !== 0) {
         if (dx !== 0 && dy !== 0) {
@@ -245,11 +278,24 @@
           this.facing = dy < 0 ? "up" : "down";
         }
 
-        this.x += dx * this.speed * deltaTime;
-        this.y += dy * this.speed * deltaTime;
+        targetX += dx * this.speed * deltaTime;
+        targetY += dy * this.speed * deltaTime;
       }
 
-      this.clampToBounds(roomBounds);
+      if (global.Collision && typeof global.Collision.resolveMovement === "function") {
+        const resolved = global.Collision.resolveMovement(
+          this.getBounds(),
+          targetX,
+          targetY,
+          { roomBounds, colliders }
+        );
+        this.x = resolved.x;
+        this.y = resolved.y;
+      } else {
+        this.x = targetX;
+        this.y = targetY;
+        this.clampToBounds(roomBounds);
+      }
     }
 
     /**

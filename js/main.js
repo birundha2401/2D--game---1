@@ -24,6 +24,7 @@
   let player = null;
   let rhythmManager = null;
   let doorManager = null;
+  let wallColliders = [];
 
   const COLORS = {
     outerTop: "#070917",
@@ -459,6 +460,36 @@
   }
 
   /**
+   * Initializes solid AABB wall colliders enclosing the playable room.
+   *
+   * @returns {Array<object>}
+   */
+  function initCollisions() {
+    if (!global.Collision || typeof global.Collision.createWallColliders !== "function") {
+      console.error("[Dance Escape] Collision module not found.");
+      return [];
+    }
+
+    return global.Collision.createWallColliders(ROOM_BOUNDS, WALL_THICKNESS);
+  }
+
+  /**
+   * Runs passive collision checks for future obstacles and doors without
+   * triggering gameplay mechanics (reserved for later phases).
+   */
+  function checkFutureCollisionHooks() {
+    if (!player || !global.Collision) {
+      return;
+    }
+
+    const playerRect = player.getBounds();
+    global.Collision.checkObstacleCollisions(playerRect, []);
+
+    const activeDoors = doorManager ? doorManager.getDoors() : [];
+    global.Collision.checkDoorCollisions(playerRect, activeDoors, 1);
+  }
+
+  /**
    * Initializes level doors in their initial locked state.
    *
    * @returns {DoorManager | null}
@@ -601,7 +632,8 @@
       const deltaTime = Math.min(Math.max(rawDelta, 0), 0.05);
 
       if (player) {
-        player.update(deltaTime, ROOM_BOUNDS);
+        player.update(deltaTime, ROOM_BOUNDS, { colliders: wallColliders });
+        checkFutureCollisionHooks();
       }
 
       renderFrame(ctx);
@@ -626,6 +658,7 @@
       });
     }
 
+    wallColliders = initCollisions();
     player = initPlayer();
     doorManager = initDoors();
     rhythmManager = initRhythm(statusMessage);
@@ -640,7 +673,7 @@
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 9 initialized. Title:",
+      "[Dance Escape] Phase 10 initialized. Title:",
       gameConfig.title || "Dance Escape",
       "| Levels loaded:",
       levelConfigs.length + "/" + plannedLevels,
@@ -648,7 +681,9 @@
       rhythmManager
         ? "| Sequence: " + rhythmManager.sequenceLabel + " (" + rhythmManager.sequence.length + " steps)"
         : "",
-      doorManager ? "| Doors: " + doorManager.getDoors().length + " (locked)" : ""
+      doorManager ? "| Doors: " + doorManager.getDoors().length + " (locked)" : "",
+      "| Wall colliders:",
+      wallColliders.length
     );
   }
 
