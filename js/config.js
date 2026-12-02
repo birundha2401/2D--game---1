@@ -21,11 +21,11 @@
       tileSize: 40,
     },
     player: {
-      width: 32,
-      height: 32,
+      width: 64,
+      height: 64,
       moveSpeed: 180,
       defaultSpawn: {
-        x: 111,
+        x: 176,
         y: 250,
       },
     },

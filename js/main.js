@@ -1,7 +1,7 @@
 /**
- * Dance Escape - Phase 5: Configuration & Level Architecture Integration
- * Connects centralized GAME_CONFIG and LEVEL_CONFIGS while preserving the
- * Phase 4 dance-room rendering loop and all Phase 1-3 UI functionality.
+ * Dance Escape - Phase 6: Player Character Creation & Sprite Integration
+ * Preserves Phase 1-5 functionality and the Phase 4 dance room while
+ * spawning and rendering the stationary player character near ENTRY.
  */
 (function (global) {
   "use strict";
@@ -20,6 +20,8 @@
     width: (gameConfig.room && gameConfig.room.width) || 760,
     height: (gameConfig.room && gameConfig.room.height) || 400,
   };
+
+  let player = null;
 
   const COLORS = {
     outerTop: "#070917",
@@ -423,6 +425,33 @@
   }
 
   /**
+   * Initializes the stationary player character near the room ENTRY area.
+   *
+   * @returns {Player | null}
+   */
+  function initPlayer() {
+    if (typeof global.Player !== "function") {
+      console.error("[Dance Escape] Player class not found.");
+      return null;
+    }
+
+    const playerCfg = gameConfig.player || {};
+    const firstLevel = levelConfigs[0] || {};
+    const spawn = firstLevel.spawn || playerCfg.defaultSpawn || { x: 176, y: 250 };
+
+    const instance = new global.Player({
+      width: playerCfg.width || 64,
+      height: playerCfg.height || 64,
+      speed: playerCfg.moveSpeed || 180,
+      animationState: "idle",
+      facing: "down",
+    });
+
+    instance.init(spawn);
+    return instance;
+  }
+
+  /**
    * Renders a complete dance room frame onto the 900x500 canvas.
    *
    * @param {CanvasRenderingContext2D} ctx
@@ -436,6 +465,10 @@
     drawRoomBoundaries(ctx);
     drawDecorativeLights(ctx);
     drawEntranceAndExitMarkers(ctx);
+
+    if (player) {
+      player.draw(ctx);
+    }
   }
 
   /**
@@ -471,6 +504,8 @@
       });
     }
 
+    player = initPlayer();
+
     const canvasSetup = initCanvas();
     if (canvasSetup) {
       renderFrame(canvasSetup.ctx);
@@ -481,10 +516,11 @@
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 5 initialized. Title:",
+      "[Dance Escape] Phase 6 initialized. Title:",
       gameConfig.title || "Dance Escape",
       "| Levels loaded:",
-      levelConfigs.length + "/" + plannedLevels
+      levelConfigs.length + "/" + plannedLevels,
+      player ? "| Player spawn: (" + player.x + ", " + player.y + ")" : ""
     );
   }
 
