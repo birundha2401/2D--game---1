@@ -425,7 +425,7 @@
   }
 
   /**
-   * Initializes the stationary player character near the room ENTRY area.
+   * Initializes the player character near the room ENTRY area with WASD controls.
    *
    * @returns {Player | null}
    */
@@ -436,6 +436,10 @@
     }
 
     const playerCfg = gameConfig.player || {};
+    const movementControls =
+      gameConfig.controls && gameConfig.controls.movement
+        ? gameConfig.controls.movement
+        : undefined;
     const firstLevel = levelConfigs[0] || {};
     const spawn = firstLevel.spawn || playerCfg.defaultSpawn || { x: 176, y: 250 };
 
@@ -445,9 +449,10 @@
       speed: playerCfg.moveSpeed || 180,
       animationState: "idle",
       facing: "down",
+      controls: movementControls,
     });
 
-    instance.init(spawn);
+    instance.init(spawn, global);
     return instance;
   }
 
@@ -472,7 +477,7 @@
   }
 
   /**
-   * Starts the continuous requestAnimationFrame loop if not already running.
+   * Starts the continuous delta-time requestAnimationFrame loop if not already running.
    *
    * @param {CanvasRenderingContext2D} ctx
    */
@@ -481,7 +486,28 @@
       return;
     }
 
-    function loop() {
+    let lastTimestamp = null;
+
+    function loop(timestamp) {
+      const now =
+        typeof timestamp === "number"
+          ? timestamp
+          : typeof performance !== "undefined"
+            ? performance.now()
+            : Date.now();
+
+      if (lastTimestamp === null) {
+        lastTimestamp = now;
+      }
+
+      const rawDelta = (now - lastTimestamp) / 1000;
+      lastTimestamp = now;
+      const deltaTime = Math.min(Math.max(rawDelta, 0), 0.05);
+
+      if (player) {
+        player.update(deltaTime, ROOM_BOUNDS);
+      }
+
       renderFrame(ctx);
       animationFrameId = requestAnimationFrame(loop);
     }
@@ -516,7 +542,7 @@
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 6 initialized. Title:",
+      "[Dance Escape] Phase 7 initialized. Title:",
       gameConfig.title || "Dance Escape",
       "| Levels loaded:",
       levelConfigs.length + "/" + plannedLevels,

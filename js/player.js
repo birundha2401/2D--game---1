@@ -1,7 +1,7 @@
 /**
- * Dance Escape - Phase 6: Player Entity & Sprite Integration
- * Defines a reusable stationary Player class using assets/player-spritesheet.png
- * (256x512 RGBA PNG, 4 columns x 8 rows of 64x64 pixel-art frames).
+ * Dance Escape - Phase 7: Player Entity, Sprite & Smooth WASD Movement
+ * Supports continuous delta-time movement across all four directions within
+ * room boundaries while preserving the stationary idle sprite appearance.
  */
 (function (global) {
   "use strict";
@@ -17,6 +17,20 @@
     victory: 7,
   };
 
+  const DEFAULT_MOVEMENT_CONTROLS = {
+    up: "KeyW",
+    down: "KeyS",
+    left: "KeyA",
+    right: "KeyD",
+  };
+
+  const CODE_TO_KEY_FALLBACK = {
+    KeyW: "w",
+    KeyS: "s",
+    KeyA: "a",
+    KeyD: "d",
+  };
+
   class Player {
     /**
      * @param {object} [options]
@@ -28,6 +42,7 @@
      * @param {string} [options.animationState]
      * @param {string} [options.facing]
      * @param {string} [options.spriteSrc]
+     * @param {{ up: string, down: string, left: string, right: string }} [options.controls]
      */
     constructor(options = {}) {
       this.width = options.width || 64;
@@ -46,14 +61,28 @@
       this.spriteSheet = null;
       this.spriteLoaded = false;
       this.spriteError = false;
+
+      this.controls = Object.assign({}, DEFAULT_MOVEMENT_CONTROLS, options.controls || {});
+      this.activeDirections = {
+        up: false,
+        down: false,
+        left: false,
+        right: false,
+      };
+
+      this._boundKeyDown = null;
+      this._boundKeyUp = null;
+      this._boundBlur = null;
+      this._inputTarget = null;
     }
 
     /**
-     * Initializes player spawn position, default state, and sprite asset loading.
+     * Initializes player spawn position, default state, sprite asset, and controls.
      *
      * @param {{ x: number, y: number }} [spawnCenter]
+     * @param {EventTarget} [inputTarget]
      */
-    init(spawnCenter) {
+    init(spawnCenter, inputTarget) {
       if (spawnCenter && typeof spawnCenter.x === "number" && typeof spawnCenter.y === "number") {
         this.x = Math.round(spawnCenter.x - this.width / 2);
         this.y = Math.round(spawnCenter.y - this.height / 2);
@@ -62,8 +91,186 @@
       this.animationState = "idle";
       this.facing = "down";
       this.frameIndex = 0;
+      this.resetInput();
 
       this.loadSprite();
+      this.bindControls(inputTarget || global);
+    }
+
+    /**
+     * Clears all active directional inputs.
+     */
+    resetInput() {
+      this.activeDirections.up = false;
+      this.activeDirections.down = false;
+      this.activeDirections.left = false;
+      this.activeDirections.right = false;
+    }
+
+    /**
+     * Resolves a KeyboardEvent to a movement direction if it matches WASD controls.
+     *
+     * @param {KeyboardEvent} event
+     * @returns {"up" | "down" | "left" | "right" | null}
+     */
+    matchDirection(event) {
+      if (!event) {
+        return null;
+      }
+
+      const code = event.code || "";
+      const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
+
+      const directions = ["up", "down", "left", "right"];
+      for (let i = 0; i < directions.length; i += 1) {
+        const dir = directions[i];
+        const expectedCode = this.controls[dir];
+        const fallbackKey = CODE_TO_KEY_FALLBACK[expectedCode];
+
+        if (code === expectedCode || (fallbackKey && key === fallbackKey)) {
+          return dir;
+        }
+      }
+
+      return null;
+    }
+
+    /**
+     * Attaches keyboard listeners for smooth WASD movement and scroll prevention.
+     *
+     * @param {EventTarget} [target]
+     */
+    bindControls(target) {
+      if (!target || typeof target.addEventListener !== "function") {
+        return;
+      }
+
+      if (this._inputTarget === target && this._boundKeyDown) {
+        return;
+      }
+
+      this.unbindControls();
+
+      this._boundKeyDown = (event) => {
+        const direction = this.matchDirection(event);
+        if (!direction) {
+          return;
+        }
+
+        if (typeof event.preventDefault === "function") {
+          event.preventDefault();
+        }
+
+        this.activeDirections[direction] = true;
+      };
+
+      this._boundKeyUp = (event) => {
+        const direction = this.matchDirection(event);
+        if (!direction) {
+          return;
+        }
+
+        if (typeof event.preventDefault === "function") {
+          event.preventDefault();
+        }
+
+        this.activeDirections[direction] = false;
+      };
+
+      this._boundBlur = () => {
+        this.resetInput();
+      };
+
+      target.addEventListener("keydown", this._boundKeyDown);
+      target.addEventListener("keyup", this._boundKeyUp);
+      target.addEventListener("blur", this._boundBlur);
+      this._inputTarget = target;
+    }
+
+    /**
+     * Removes previously attached keyboard listeners.
+     */
+    unbindControls() {
+      if (!this._inputTarget || typeof this._inputTarget.removeEventListener !== "function") {
+        return;
+      }
+
+      if (this._boundKeyDown) {
+        this._inputTarget.removeEventListener("keydown", this._boundKeyDown);
+      }
+      if (this._boundKeyUp) {
+        this._inputTarget.removeEventListener("keyup", this._boundKeyUp);
+      }
+      if (this._boundBlur) {
+        this._inputTarget.removeEventListener("blur", this._boundBlur);
+      }
+
+      this._boundKeyDown = null;
+      this._boundKeyUp = null;
+      this._boundBlur = null;
+      this._inputTarget = null;
+    }
+
+    /**
+     * Updates player position using deltaTime and clamps inside roomBounds.
+     *
+     * @param {number} deltaTime Elapsed frame time in seconds.
+     * @param {{ x: number, y: number, width: number, height: number }} [roomBounds]
+     * @param {{ up?: boolean, down?: boolean, left?: boolean, right?: boolean }} [inputOverride]
+     */
+    update(deltaTime, roomBounds, inputOverride) {
+      if (typeof deltaTime !== "number" || deltaTime <= 0) {
+        return;
+      }
+
+      const input = inputOverride || this.activeDirections;
+      let dx = 0;
+      let dy = 0;
+
+      if (input.left) dx -= 1;
+      if (input.right) dx += 1;
+      if (input.up) dy -= 1;
+      if (input.down) dy += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        if (dx !== 0 && dy !== 0) {
+          const invSqrt2 = 1 / Math.SQRT2;
+          dx *= invSqrt2;
+          dy *= invSqrt2;
+        }
+
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          this.facing = dx < 0 ? "left" : "right";
+        } else {
+          this.facing = dy < 0 ? "up" : "down";
+        }
+
+        this.x += dx * this.speed * deltaTime;
+        this.y += dy * this.speed * deltaTime;
+      }
+
+      this.clampToBounds(roomBounds);
+    }
+
+    /**
+     * Keeps the player completely inside the specified room boundaries.
+     *
+     * @param {{ x: number, y: number, width: number, height: number }} [roomBounds]
+     */
+    clampToBounds(roomBounds) {
+      if (!roomBounds) {
+        return;
+      }
+
+      const minX = roomBounds.x;
+      const maxX = roomBounds.x + roomBounds.width - this.width;
+      const minY = roomBounds.y;
+      const maxY = roomBounds.y + roomBounds.height - this.height;
+
+      if (this.x < minX) this.x = minX;
+      if (this.x > maxX) this.x = maxX;
+      if (this.y < minY) this.y = minY;
+      if (this.y > maxY) this.y = maxY;
     }
 
     /**
@@ -92,7 +299,6 @@
 
     /**
      * Resolves the current spritesheet row/column for the active animation state.
-     * Phase 6 keeps the player stationary at frame 0 of the idle row.
      *
      * @returns {{ sx: number, sy: number, sw: number, sh: number }}
      */
@@ -138,7 +344,6 @@
     draw(ctx) {
       ctx.save();
 
-      // Subtle cyan floor aura directly beneath the character's feet.
       const footCenterX = this.x + this.width / 2;
       const footCenterY = this.y + this.height - 6;
       ctx.fillStyle = "rgba(34, 211, 238, 0.22)";
@@ -170,4 +375,3 @@
 
   global.Player = Player;
 })(window);
-
