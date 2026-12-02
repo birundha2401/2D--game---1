@@ -140,6 +140,7 @@
         victoryOverlay,
         victoryCard,
         victoryEyebrow,
+        victoryAutoHint,
         victoryNextBtn,
         gameOverOverlay,
         menuLevelInfo,
@@ -167,6 +168,14 @@
 
       if (victoryEyebrow && details.victoryEyebrowText) {
         victoryEyebrow.textContent = details.victoryEyebrowText;
+      }
+
+      if (victoryAutoHint) {
+        const showAutoHint = Boolean(details.hasNextLevel);
+        victoryAutoHint.hidden = !showAutoHint;
+        if (details.victoryAutoHintText) {
+          victoryAutoHint.textContent = details.victoryAutoHintText;
+        }
       }
 
       if (victoryNextBtn) {

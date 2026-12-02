@@ -27,11 +27,25 @@
         <button id="start-button" class="start-button" type="button">
           Start Game
         </button>
-        <button id="mute-button" class="mute-button" type="button" aria-pressed="false">
-          Mute Audio
-        </button>
+        <div class="audio-controls-group" aria-label="Audio controls">
+          <button id="mute-button" class="mute-button" type="button" aria-pressed="false">
+            Mute Audio
+          </button>
+          <label class="volume-control" for="volume-slider">
+            <span class="volume-label">Vol</span>
+            <input
+              id="volume-slider"
+              class="volume-slider"
+              type="range"
+              min="0"
+              max="100"
+              value="75"
+              aria-label="Master audio volume"
+            />
+          </label>
+        </div>
         <p id="status-message" class="status-message" role="status" aria-live="polite">
-          Press Start Game to begin.
+          Press Start Game to enter Stage 1.
         </p>
       </div>
     </header>
@@ -66,13 +80,8 @@
             Move with WASD, complete the Arrow Key sequence, and reach the unlocked exit.
           </span>
         </div>
-        <div id="level-selector" class="level-selector" aria-label="Select level to test">
-          <span class="level-selector-label">Level:</span>
-          <button type="button" class="level-select-btn" data-level-id="1">1</button>
-          <button type="button" class="level-select-btn" data-level-id="2">2</button>
-          <button type="button" class="level-select-btn" data-level-id="3">3</button>
-          <button type="button" class="level-select-btn" data-level-id="4">4</button>
-          <button type="button" class="level-select-btn" data-level-id="5">5</button>
+        <div id="stage-progress-badge" class="stage-progress-badge" aria-label="Campaign stage progress">
+          Stage 1 / 5
         </div>
       </div>
 
@@ -89,20 +98,25 @@
           aria-label="Dance Escape game canvas"
         ></canvas>
 
-        <!-- Phase 15: Game State Overlays (MENU, WON, LOST) -->
-        <div id="menu-overlay" class="stage-overlay is-active" role="dialog" aria-label="Start Game Menu">
-          <div class="overlay-card">
-            <span class="overlay-eyebrow">RHYTHM ESCAPE ARENA</span>
-            <h2 class="overlay-title">DANCE ESCAPE</h2>
-            <p id="menu-level-info" class="overlay-subtitle">
-              Level 1 — Training Room (Easy)
+        <!-- Phase 20: Home Screen, Stage Victory / Final Victory, and Game Over Overlays -->
+        <div id="menu-overlay" class="stage-overlay is-active" role="dialog" aria-label="Dance Escape Home Screen">
+          <div class="overlay-card is-home">
+            <span class="overlay-eyebrow">NEON RHYTHM ESCAPE</span>
+            <h2 class="overlay-title home-title">DANCE ESCAPE</h2>
+            <p class="overlay-tagline">
+              Sync with the beat, weave past patrolling blockers, and conquer all 5 chambers in one run.
             </p>
-            <p class="overlay-hint">
-              Move with WASD, enter dance sequences with Arrow Keys, and reach the unlocked EXIT.
+            <div class="home-badges" aria-hidden="true">
+              <span class="home-badge">5 Escalating Stages</span>
+              <span class="home-badge">WASD + Arrow Keys</span>
+              <span class="home-badge">Synth Audio &amp; FX</span>
+            </div>
+            <p id="menu-level-info" class="overlay-subtitle">
+              Stage 1: Training Room (Easy)
             </p>
             <div class="overlay-actions">
-              <button id="play-button" class="overlay-btn overlay-btn-primary" type="button">
-                Play
+              <button id="play-button" class="overlay-btn overlay-btn-hero" type="button">
+                START GAME
               </button>
             </div>
           </div>
@@ -115,15 +129,18 @@
             <p id="victory-summary" class="overlay-subtitle">
               Training Room cleared! Score: 0
             </p>
+            <p id="victory-auto-hint" class="overlay-hint">
+              Advancing to the next stage automatically...
+            </p>
             <div class="overlay-actions">
               <button id="victory-next-button" class="overlay-btn overlay-btn-primary" type="button">
                 Next Level
               </button>
               <button id="victory-restart-button" class="overlay-btn overlay-btn-secondary" type="button">
-                Restart
+                Restart Level
               </button>
               <button id="victory-menu-button" class="overlay-btn overlay-btn-secondary" type="button">
-                Main Menu
+                Home
               </button>
             </div>
           </div>
@@ -138,10 +155,10 @@
             </p>
             <div class="overlay-actions">
               <button id="gameover-restart-button" class="overlay-btn overlay-btn-primary" type="button">
-                Restart
+                Retry Level
               </button>
               <button id="gameover-menu-button" class="overlay-btn overlay-btn-secondary" type="button">
-                Main Menu
+                Home
               </button>
             </div>
           </div>

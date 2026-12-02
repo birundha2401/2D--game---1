@@ -55,18 +55,23 @@
     }
 
     /**
-     * Loads level metadata and timer configuration, resetting score and updating HUD immediately.
+     * Loads level metadata and timer configuration, optionally preserving campaign score.
      *
      * @param {object} levelConfig
+     * @param {{ preserveScore?: boolean, initialScore?: number }} [options]
      */
-    loadFromLevel(levelConfig) {
+    loadFromLevel(levelConfig, options = {}) {
       const cfg = levelConfig || {};
       const timeCfg = cfg.timeLimit || {};
 
       this.levelId = cfg.id || 1;
       this.levelName = cfg.name || "Training Room";
       this.difficulty = cfg.difficulty || "Easy";
-      this.score = 0;
+      if (typeof options.initialScore === "number") {
+        this.score = Math.max(0, options.initialScore);
+      } else if (!options.preserveScore) {
+        this.score = 0;
+      }
 
       this.timerEnabled = Boolean(timeCfg.enabled && typeof timeCfg.seconds === "number");
       this.timeLimitSeconds = this.timerEnabled ? timeCfg.seconds : null;
@@ -95,6 +100,18 @@
      */
     awardSequencePoints() {
       this.score += this.pointsPerSequence;
+      this.render();
+      return this.score;
+    }
+
+    /**
+     * Deducts points for an incorrect dance input, clamping score at zero.
+     * @param {number} [penalty=5]
+     * @returns {number}
+     */
+    penalizeIncorrectMove(penalty = 5) {
+      const amount = Number.isFinite(penalty) && penalty > 0 ? penalty : 5;
+      this.score = Math.max(0, this.score - amount);
       this.render();
       return this.score;
     }

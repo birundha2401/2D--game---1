@@ -47,6 +47,7 @@
       this.sequenceId = "";
       this.sequenceLabel = "Dance Sequence";
       this.mirrored = false;
+      this.penaltyMode = "step_back";
       this.sequence = [];
 
       this.currentIndex = 0;
@@ -78,11 +79,16 @@
         this.sequenceId = "";
         this.sequenceLabel = "No Sequence";
         this.mirrored = false;
+        this.penaltyMode = levelConfig && levelConfig.id <= 1 ? "step_back" : "reset";
         this.sequence = [];
       } else {
         this.sequenceId = activeSeq.id || "";
         this.sequenceLabel = activeSeq.label || "Dance Sequence";
         this.mirrored = Boolean(activeSeq.mirrored);
+        this.penaltyMode =
+          activeSeq.penaltyMode ||
+          (levelConfig && levelConfig.penaltyMode) ||
+          (levelConfig && levelConfig.id <= 1 ? "step_back" : "reset");
         this.sequence = activeSeq.patternPlaceholder.map((dir) =>
           this.mirrored && OPPOSITE_DIRECTION[dir] ? OPPOSITE_DIRECTION[dir] : dir
         );
@@ -250,18 +256,42 @@
         return { valid: true, complete: this.isComplete, expected };
       }
 
+      const prevIndex = this.currentIndex;
+      if (this.penaltyMode === "reset" && this.currentIndex > 0) {
+        this.currentIndex = 0;
+        this.lastMessage =
+          "Wrong move (" + enteredSymbol + ")! Sequence reset (Expected " + expectedSymbol + ")";
+      } else if (this.penaltyMode === "step_back" && this.currentIndex > 0) {
+        this.currentIndex = Math.max(0, this.currentIndex - 1);
+        this.lastMessage =
+          "Wrong move (" + enteredSymbol + "). Stepped back! Expected: " + expectedSymbol;
+      } else {
+        this.lastMessage = "Wrong move (" + enteredSymbol + "). Expected: " + expectedSymbol;
+      }
+
       this.incorrectInputs += 1;
       this.lastFeedbackType = "incorrect";
-      this.lastMessage = "Wrong move (" + enteredSymbol + "). Expected: " + expectedSymbol;
 
       this.triggerFlash("incorrect");
       this.renderUI();
 
       if (this.onIncorrectMove) {
-        this.onIncorrectMove({ direction, expected });
+        this.onIncorrectMove({
+          direction,
+          expected,
+          prevIndex,
+          currentIndex: this.currentIndex,
+          resetOccurred: prevIndex > this.currentIndex,
+          penaltyMode: this.penaltyMode,
+        });
       }
 
-      return { valid: false, complete: false, expected };
+      return {
+        valid: false,
+        complete: false,
+        expected,
+        resetOccurred: prevIndex > this.currentIndex,
+      };
     }
 
     /**

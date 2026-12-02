@@ -100,9 +100,9 @@
     createLevelDefinition({
       id: 2,
       name: "Moving Blockers",
-      difficulty: "Easy-Medium",
+      difficulty: "Normal",
       description:
-        "Introduces moving blockers across the dance floor, requiring careful movement and timing.",
+        "Navigate brisk vertical patrol blockers, execute longer dance sequences, and avoid wrong-step resets.",
       layoutVariant: "moving-blockers",
       doors: [
         {
@@ -119,15 +119,15 @@
         {
           id: "l2-seq-1",
           label: "Side-Step Groove",
-          length: 5,
+          length: 7,
           mirrored: false,
-          patternPlaceholder: ["left", "up", "right", "up", "down"],
+          patternPlaceholder: ["left", "up", "right", "up", "down", "left", "right"],
         },
       ],
       obstacles: {
         blockers: [
-          { id: "l2-blocker-1", axis: "vertical", startX: 340, startY: 120, range: 220, speed: 110 },
-          { id: "l2-blocker-2", axis: "vertical", startX: 560, startY: 360, range: 220, speed: 130 },
+          { id: "l2-blocker-1", axis: "vertical", startX: 340, startY: 85, range: 270, speed: 165 },
+          { id: "l2-blocker-2", axis: "vertical", startX: 560, startY: 365, range: 270, speed: 185 },
         ],
         platforms: [],
       },
@@ -138,7 +138,7 @@
       completionCondition: {
         type: "unlock_and_reach_exit",
         requiredDoors: 1,
-        notes: "Navigate past moving blockers, complete the dance sequence, and exit.",
+        notes: "Navigate past fast moving blockers, complete the 7-step dance sequence, and exit.",
       },
     }),
 
@@ -147,7 +147,7 @@
       name: "Mirror Madness",
       difficulty: "Medium",
       description:
-        "Introduces mirrored dance sequences where directional patterns are reversed to test memory and direction.",
+        "Mirrored sequences flip every arrow while blockers surge with unpredictable rhythmic speed shifts.",
       layoutVariant: "mirror-arena",
       doors: [
         {
@@ -164,14 +164,34 @@
         {
           id: "l3-seq-1",
           label: "Reverse Reflection",
-          length: 6,
+          length: 8,
           mirrored: true,
-          patternPlaceholder: ["up", "left", "down", "right", "left", "up"],
+          patternPlaceholder: ["up", "left", "down", "right", "up", "right", "down", "left"],
         },
       ],
       obstacles: {
         blockers: [
-          { id: "l3-blocker-1", axis: "horizontal", startX: 450, startY: 170, range: 200, speed: 125 },
+          {
+            id: "l3-blocker-1",
+            axis: "horizontal",
+            startX: 250,
+            startY: 160,
+            range: 360,
+            speed: 175,
+            speedVariance: 0.35,
+            speedPulseFreq: 2.6,
+          },
+          {
+            id: "l3-blocker-2",
+            axis: "vertical",
+            startX: 520,
+            startY: 100,
+            range: 240,
+            speed: 160,
+            speedVariance: 0.4,
+            speedPulseFreq: 3.1,
+            phaseOffset: 1.2,
+          },
         ],
         platforms: [],
       },
@@ -182,7 +202,7 @@
       completionCondition: {
         type: "unlock_and_reach_exit",
         requiredDoors: 1,
-        notes: "Input the reversed mirror sequence accurately and reach the exit.",
+        notes: "Input the 8-step reversed mirror sequence accurately while dodging variable-speed blockers.",
       },
     }),
 
@@ -191,7 +211,7 @@
       name: "Rhythm Rush",
       difficulty: "Hard",
       description:
-        "Time-limited challenge with multiple doors, demanding sequences, and planned moving platforms.",
+        "Tight 45-second timer, dual doors, mixed normal/mirrored sequences, fast blockers, and shifting platforms.",
       layoutVariant: "rhythm-rush",
       doors: [
         {
@@ -217,43 +237,82 @@
         {
           id: "l4-seq-1",
           label: "Pulse Gate",
-          length: 6,
+          length: 7,
           mirrored: false,
-          patternPlaceholder: ["up", "down", "left", "right", "up", "right"],
+          patternPlaceholder: ["up", "down", "left", "right", "up", "right", "down"],
         },
         {
           id: "l4-seq-2",
           label: "Tempo Surge",
-          length: 7,
+          length: 8,
           mirrored: true,
-          patternPlaceholder: ["right", "up", "left", "down", "right", "down", "up"],
+          patternPlaceholder: ["right", "up", "left", "down", "right", "down", "up", "left"],
         },
       ],
       obstacles: {
         blockers: [
-          { id: "l4-blocker-1", axis: "vertical", startX: 300, startY: 110, range: 260, speed: 150 },
+          {
+            id: "l4-blocker-1",
+            axis: "vertical",
+            startX: 300,
+            startY: 95,
+            range: 270,
+            speed: 205,
+            speedVariance: 0.3,
+            speedPulseFreq: 2.8,
+          },
+          {
+            id: "l4-blocker-2",
+            axis: "horizontal",
+            startX: 430,
+            startY: 140,
+            range: 220,
+            speed: 190,
+            speedVariance: 0.25,
+            speedPulseFreq: 2.4,
+            phaseOffset: 0.8,
+          },
         ],
         platforms: [
-          { id: "l4-platform-1", axis: "horizontal", startX: 480, startY: 250, width: 96, height: 32, range: 140 },
+          {
+            id: "l4-platform-1",
+            axis: "horizontal",
+            startX: 460,
+            startY: 250,
+            width: 100,
+            height: 32,
+            range: 170,
+            speed: 135,
+          },
+          {
+            id: "l4-platform-2",
+            axis: "vertical",
+            startX: 660,
+            startY: 120,
+            width: 96,
+            height: 32,
+            range: 180,
+            speed: 120,
+          },
         ],
       },
       timeLimit: {
         enabled: true,
-        seconds: 60,
+        seconds: 45,
       },
       completionCondition: {
         type: "unlock_all_doors_within_time",
         requiredDoors: 2,
-        notes: "Unlock multiple doors with demanding sequences before the timer expires.",
+        notes: "Unlock both doors under strict 45-second rush pressure.",
       },
     }),
 
     createLevelDefinition({
       id: 5,
       name: "Grand Dance Escape",
-      difficulty: "Hard",
+      difficulty: "Expert",
       description:
-        "Final boss-style escape combining mirrored sequences, moving obstacles, multiple doors, and escalating patterns.",
+        "Ultimate finale: 3 doors, escalating mirrored sequences, triple surging blockers, twin platforms, and 65s clock.",
       layoutVariant: "grand-finale",
       doors: [
         {
@@ -288,42 +347,91 @@
         {
           id: "l5-seq-1",
           label: "Opening Encore",
-          length: 6,
+          length: 7,
           mirrored: false,
-          patternPlaceholder: ["up", "right", "down", "left", "up", "down"],
+          patternPlaceholder: ["up", "right", "down", "left", "up", "down", "right"],
         },
         {
           id: "l5-seq-2",
           label: "Mirrored Crossfire",
-          length: 7,
+          length: 8,
           mirrored: true,
-          patternPlaceholder: ["left", "up", "right", "down", "left", "right", "up"],
+          patternPlaceholder: ["left", "up", "right", "down", "left", "right", "up", "down"],
         },
         {
           id: "l5-seq-3",
           label: "Final Escape",
-          length: 8,
+          length: 9,
           mirrored: true,
-          patternPlaceholder: ["down", "left", "up", "right", "down", "right", "up", "left"],
+          patternPlaceholder: ["down", "left", "up", "right", "down", "right", "up", "left", "down"],
         },
       ],
       obstacles: {
         blockers: [
-          { id: "l5-blocker-1", axis: "vertical", startX: 280, startY: 110, range: 260, speed: 170 },
-          { id: "l5-blocker-2", axis: "vertical", startX: 600, startY: 380, range: 260, speed: 185 },
+          {
+            id: "l5-blocker-1",
+            axis: "vertical",
+            startX: 270,
+            startY: 85,
+            range: 280,
+            speed: 225,
+            speedVariance: 0.35,
+            speedPulseFreq: 3.0,
+          },
+          {
+            id: "l5-blocker-2",
+            axis: "vertical",
+            startX: 610,
+            startY: 365,
+            range: 280,
+            speed: 240,
+            speedVariance: 0.4,
+            speedPulseFreq: 3.4,
+            phaseOffset: 1.4,
+          },
+          {
+            id: "l5-blocker-3",
+            axis: "horizontal",
+            startX: 340,
+            startY: 165,
+            range: 230,
+            speed: 205,
+            speedVariance: 0.3,
+            speedPulseFreq: 2.7,
+            phaseOffset: 0.6,
+          },
         ],
         platforms: [
-          { id: "l5-platform-1", axis: "horizontal", startX: 430, startY: 250, width: 100, height: 32, range: 160 },
+          {
+            id: "l5-platform-1",
+            axis: "horizontal",
+            startX: 390,
+            startY: 255,
+            width: 100,
+            height: 32,
+            range: 170,
+            speed: 145,
+          },
+          {
+            id: "l5-platform-2",
+            axis: "vertical",
+            startX: 700,
+            startY: 110,
+            width: 92,
+            height: 32,
+            range: 200,
+            speed: 130,
+          },
         ],
       },
       timeLimit: {
         enabled: true,
-        seconds: 90,
+        seconds: 65,
       },
       completionCondition: {
         type: "final_boss_escape",
         requiredDoors: 3,
-        notes: "Conquer mirrored sequences, moving obstacles, and all doors to escape.",
+        notes: "Conquer all 3 sequences, surging obstacles, and reach the final exit within 65 seconds.",
       },
     }),
   ];

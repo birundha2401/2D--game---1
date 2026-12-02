@@ -49,6 +49,18 @@
   let activeSequenceIndex = 0;
   let levelCompleted = false;
   let levelTimeUp = false;
+  let levelStartScore = 0;
+  let autoAdvanceTimerId = null;
+
+  /**
+   * Cancels any scheduled automatic advancement to the next level.
+   */
+  function clearAutoAdvanceTimer() {
+    if (autoAdvanceTimerId !== null) {
+      clearTimeout(autoAdvanceTimerId);
+      autoAdvanceTimerId = null;
+    }
+  }
 
   /**
    * Resolves the active level's layoutVariant (supports room.layoutVariant from LEVEL_CONFIGS).
@@ -106,13 +118,30 @@
   let roomCacheVariant = null;
 
   /**
-   * Starts or restarts the active level into PLAYING state.
+   * Starts Level 1 from the Home/Final Victory screen, or restarts the active stage.
    *
    * @param {HTMLElement | null} statusElement
    */
   function handleStartClick(statusElement) {
+    clearAutoAdvanceTimer();
+    const isMenu = gameStateManager && gameStateManager.isMenu();
+    const isFinalWon =
+      gameStateManager &&
+      gameStateManager.isWon() &&
+      activeLevel &&
+      activeLevel.id >= IMPLEMENTED_LEVEL_IDS.length;
+
+    if (isMenu || isFinalWon) {
+      loadLevel(DEFAULT_LEVEL_ID, statusElement, {
+        nextState: global.GAME_STATES ? global.GAME_STATES.PLAYING : "PLAYING",
+        initialScore: 0,
+      });
+      return;
+    }
+
     loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusElement, {
       nextState: global.GAME_STATES ? global.GAME_STATES.PLAYING : "PLAYING",
+      initialScore: levelStartScore,
     });
   }
 
@@ -598,23 +627,13 @@
       descEl.textContent = (level.description || "") + hint;
     }
 
-    if (typeof document.querySelectorAll === "function") {
-      const buttons = document.querySelectorAll(".level-select-btn");
-      for (let i = 0; i < buttons.length; i += 1) {
-        const btn = buttons[i];
-        const btnLevel = Number(btn.getAttribute("data-level-id"));
-        if (btn.classList) {
-          btn.classList.toggle("is-active", btnLevel === level.id);
-          btn.classList.toggle(
-            "is-completed",
-            Boolean(gameStateManager && gameStateManager.isLevelCompleted(btnLevel))
-          );
-          btn.classList.toggle(
-            "is-locked-preview",
-            Boolean(gameStateManager && !gameStateManager.isLevelUnlocked(btnLevel))
-          );
-        }
-      }
+    const stageProgressEl = document.getElementById("stage-progress-badge");
+    if (stageProgressEl) {
+      const totalStages =
+        (gameConfig.settings && gameConfig.settings.plannedLevelCount) ||
+        IMPLEMENTED_LEVEL_IDS.length ||
+        5;
+      stageProgressEl.textContent = "Stage " + (level.id || 1) + " / " + totalStages;
     }
   }
 
@@ -699,14 +718,31 @@
         isFinalVictory: isFinalVictory,
         victoryEyebrowText: isFinalVictory ? "FINAL ESCAPE COMPLETE" : "STAGE CLEARED",
         victoryTitleText: isFinalVictory
-          ? "Grand Victory! All 5 Levels Cleared!"
-          : "Level " + levelId + " Complete!",
+          ? "Grand Victory! All 5 Stages Cleared!"
+          : "Stage " + levelId + " Complete!",
+        victoryAutoHintText: isFinalVictory
+          ? ""
+          : "Advancing automatically to Stage " + nextLevelId + "...",
         victorySummaryText: summaryText,
       });
     }
 
     if (audioManager) {
       audioManager.playVictory();
+    }
+
+    clearAutoAdvanceTimer();
+    if (!isFinalVictory && nextLevelId) {
+      autoAdvanceTimerId = setTimeout(function () {
+        autoAdvanceTimerId = null;
+        if (gameStateManager && !gameStateManager.isWon()) {
+          return;
+        }
+        loadLevel(nextLevelId, statusMessageEl, {
+          nextState: global.GAME_STATES ? global.GAME_STATES.PLAYING : "PLAYING",
+          preserveScore: true,
+        });
+      }, 1800);
     }
     if (effectsManager) {
       effectsManager.triggerLevelComplete(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
@@ -838,8 +874,13 @@
     }
 
     const muteBtn = document.getElementById("mute-button");
+    const volumeSlider = document.getElementById("volume-slider");
     const bpm = (gameConfig.settings && gameConfig.settings.defaultBpm) || 110;
-    const manager = new global.AudioManager({ bpm, muteButton: muteBtn });
+    const manager = new global.AudioManager({
+      bpm,
+      muteButton: muteBtn,
+      volumeSlider: volumeSlider,
+    });
 
     if (muteBtn) {
       muteBtn.addEventListener("click", function () {
@@ -848,6 +889,19 @@
           muteBtn.blur();
         }
       });
+    }
+
+    if (volumeSlider) {
+      const handleVolumeChange = function () {
+        const numeric = Number(volumeSlider.value);
+        manager.setVolume(Number.isFinite(numeric) ? numeric / 100 : 0.75);
+      };
+      volumeSlider.addEventListener("input", handleVolumeChange);
+      volumeSlider.addEventListener("change", handleVolumeChange);
+    }
+
+    if (typeof manager.bindGestureUnlock === "function") {
+      manager.bindGestureUnlock(global);
     }
 
     return manager;
@@ -891,6 +945,7 @@
         victoryOverlay: document.getElementById("victory-overlay"),
         victoryCard: document.getElementById("victory-card"),
         victoryEyebrow: document.getElementById("victory-eyebrow"),
+        victoryAutoHint: document.getElementById("victory-auto-hint"),
         victoryNextBtn: document.getElementById("victory-next-button"),
         gameOverOverlay: document.getElementById("gameover-overlay"),
         menuLevelInfo: document.getElementById("menu-level-info"),
@@ -914,6 +969,9 @@
     const bindAction = function (button, handler) {
       if (!button) return;
       button.addEventListener("click", function () {
+        if (audioManager && typeof audioManager.ensureContext === "function") {
+          audioManager.ensureContext();
+        }
         handler();
         if (typeof button.blur === "function") {
           button.blur();
@@ -921,28 +979,42 @@
       });
     };
 
-    const restartActiveLevel = function () {
-      loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
+    const startNewGameFromStageOne = function () {
+      clearAutoAdvanceTimer();
+      loadLevel(DEFAULT_LEVEL_ID, statusMessageEl, {
         nextState: global.GAME_STATES.PLAYING,
+        initialScore: 0,
       });
     };
 
-    bindAction(playBtn, restartActiveLevel);
+    const restartActiveLevel = function () {
+      clearAutoAdvanceTimer();
+      loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
+        nextState: global.GAME_STATES.PLAYING,
+        initialScore: levelStartScore,
+      });
+    };
+
+    bindAction(playBtn, startNewGameFromStageOne);
     bindAction(victoryRestartBtn, restartActiveLevel);
     bindAction(gameOverRestartBtn, restartActiveLevel);
 
     bindAction(victoryNextBtn, function () {
+      clearAutoAdvanceTimer();
       const nextId = (activeLevel.id || 1) + 1;
       if (getLevelById(nextId)) {
         loadLevel(nextId, statusMessageEl, {
           nextState: global.GAME_STATES.PLAYING,
+          preserveScore: true,
         });
       }
     });
 
     const goToMenu = function () {
-      loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
+      clearAutoAdvanceTimer();
+      loadLevel(DEFAULT_LEVEL_ID, statusMessageEl, {
         nextState: global.GAME_STATES.MENU,
+        initialScore: 0,
       });
     };
 
@@ -1159,6 +1231,9 @@
         }
       },
       onIncorrectMove: function () {
+        if (hudManager && typeof hudManager.penalizeIncorrectMove === "function") {
+          hudManager.penalizeIncorrectMove(5);
+        }
         if (player && typeof player.triggerAlertAnimation === "function") {
           player.triggerAlertAnimation();
         }
@@ -1183,18 +1258,29 @@
   }
 
   /**
-   * Loads an implemented level (Levels 1-5) independently without automatic progression.
+   * Loads a stage (Levels 1-5) for automatic progression or reset.
    *
    * @param {number} levelId
    * @param {HTMLElement | null} [statusMessageEl]
-   * @param {{ nextState?: string }} [options]
+   * @param {{ nextState?: string, preserveScore?: boolean, initialScore?: number }} [options]
    * @returns {boolean}
    */
   function loadLevel(levelId, statusMessageEl, options = {}) {
+    clearAutoAdvanceTimer();
+
     const level = getLevelById(levelId);
     if (!level) {
       console.warn("[Dance Escape] Level not found:", levelId);
       return false;
+    }
+
+    const currentScore = hudManager ? hudManager.getState().score : 0;
+    if (options.preserveScore) {
+      levelStartScore = currentScore;
+    } else if (typeof options.initialScore === "number") {
+      levelStartScore = Math.max(0, options.initialScore);
+    } else {
+      levelStartScore = 0;
     }
 
     activeLevel = level;
@@ -1212,7 +1298,7 @@
       effectsManager.clear();
     }
     if (hudManager) {
-      hudManager.loadFromLevel(activeLevel);
+      hudManager.loadFromLevel(activeLevel, { initialScore: levelStartScore });
     }
     if (player) {
       player.init(spawn, global);
@@ -1238,7 +1324,7 @@
     if (gameStateManager) {
       gameStateManager.setState(targetState, {
         menuInfoText:
-          "Level " + activeLevel.id + " — " + activeLevel.name +
+          "Stage " + activeLevel.id + ": " + activeLevel.name +
           " (" + (activeLevel.difficulty || "Easy") + ")",
       });
     } else {
@@ -1248,41 +1334,12 @@
     if (statusEl) {
       const isMenuState = gameStateManager && gameStateManager.isMenu();
       statusEl.textContent = isMenuState
-        ? "Level " + activeLevel.id + ": " + activeLevel.name + " selected — Press Play to begin."
-        : "Level " + activeLevel.id + ": " + activeLevel.name +
+        ? "Press START GAME to begin Stage 1."
+        : "Stage " + activeLevel.id + ": " + activeLevel.name +
           " (" + (activeLevel.difficulty || "Easy") + ") — Complete the sequence and reach the exit.";
     }
 
     return true;
-  }
-
-  /**
-   * Attaches click handlers to the manual level selector buttons (Levels 1-5).
-   *
-   * @param {HTMLElement | null} statusMessageEl
-   */
-  function initLevelSelector(statusMessageEl) {
-    if (typeof document.querySelectorAll !== "function") {
-      return;
-    }
-
-    const buttons = document.querySelectorAll(".level-select-btn");
-    for (let i = 0; i < buttons.length; i += 1) {
-      buttons[i].addEventListener("click", function () {
-        const targetId = Number(this.getAttribute("data-level-id"));
-        const stayInMenu = gameStateManager && gameStateManager.isMenu();
-        loadLevel(targetId, statusMessageEl, {
-          nextState: stayInMenu
-            ? global.GAME_STATES.MENU
-            : global.GAME_STATES
-              ? global.GAME_STATES.PLAYING
-              : "PLAYING",
-        });
-        if (typeof this.blur === "function") {
-          this.blur();
-        }
-      });
-    }
   }
 
   /**
@@ -1473,10 +1530,10 @@
     rhythmManager = initRhythm(statusMessage);
     gameStateManager = initGameState(statusMessage);
     touchControlsManager = initTouchControls();
-    initLevelSelector(statusMessage);
 
     loadLevel(DEFAULT_LEVEL_ID, statusMessage, {
       nextState: global.GAME_STATES ? global.GAME_STATES.MENU : "MENU",
+      initialScore: 0,
     });
 
     const canvasSetup = initCanvas();
@@ -1486,9 +1543,6 @@
     }
 
     global.DanceEscape = {
-      loadLevel: function (levelId, options) {
-        return loadLevel(levelId, statusMessage, options);
-      },
       getActiveLevel: function () {
         return activeLevel;
       },
@@ -1503,7 +1557,11 @@
       },
       getAudioState: function () {
         return audioManager
-          ? { muted: audioManager.isMuted(), musicPlaying: audioManager.musicPlaying }
+          ? {
+              muted: audioManager.isMuted(),
+              volume: typeof audioManager.getVolume === "function" ? audioManager.getVolume() : 0.75,
+              musicPlaying: audioManager.musicPlaying,
+            }
           : null;
       },
     };
@@ -1512,11 +1570,11 @@
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 19 initialized. State:",
+      "[Dance Escape] Phase 20 initialized. State:",
       gameStateManager ? gameStateManager.getState() : "MENU",
-      "| Active Level:",
+      "| Active Stage:",
       activeLevel.id + " (" + activeLevel.name + ")",
-      "| Levels available:",
+      "| Stages available:",
       levelConfigs.length + "/" + plannedLevels
     );
   }

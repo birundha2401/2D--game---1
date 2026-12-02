@@ -48,6 +48,13 @@
       entity.y = Math.min(Math.max(startY, bounds.y), bounds.y + bounds.height - entity.height);
     }
 
+    entity.phaseTime = typeof config.phaseOffset === "number" ? config.phaseOffset : 0;
+    entity.speedVariance =
+      typeof config.speedVariance === "number"
+        ? Math.min(0.6, Math.max(0, config.speedVariance))
+        : 0;
+    entity.speedPulseFreq =
+      typeof config.speedPulseFreq === "number" ? config.speedPulseFreq : 2.3;
     entity.lastDeltaX = 0;
     entity.lastDeltaY = 0;
   }
@@ -68,8 +75,15 @@
     const prevX = entity.x;
     const prevY = entity.y;
 
+    let effectiveSpeed = entity.speed;
+    if (entity.speedVariance > 0) {
+      entity.phaseTime = (entity.phaseTime || 0) + deltaTime;
+      const pulse = Math.sin(entity.phaseTime * (entity.speedPulseFreq || 2.3));
+      effectiveSpeed = entity.speed * (1 + entity.speedVariance * pulse);
+    }
+
     if (entity.axis === "vertical") {
-      let nextY = entity.y + entity.direction * entity.speed * deltaTime;
+      let nextY = entity.y + entity.direction * effectiveSpeed * deltaTime;
       if (nextY >= entity.maxPos) {
         nextY = entity.maxPos - (nextY - entity.maxPos);
         entity.direction = -1;
@@ -79,7 +93,7 @@
       }
       entity.y = Math.min(Math.max(nextY, entity.minPos), entity.maxPos);
     } else {
-      let nextX = entity.x + entity.direction * entity.speed * deltaTime;
+      let nextX = entity.x + entity.direction * effectiveSpeed * deltaTime;
       if (nextX >= entity.maxPos) {
         nextX = entity.maxPos - (nextX - entity.maxPos);
         entity.direction = -1;
@@ -95,28 +109,44 @@
   }
 
   /**
-   * Draws a dashed track rail showing an entity's movement path.
+   * Draws a dashed track rail with clear endpoint nodes showing an entity's movement path.
    *
    * @param {CanvasRenderingContext2D} ctx
    * @param {object} entity
    * @param {string} strokeStyle
    */
   function drawTrackRail(ctx, entity, strokeStyle) {
-    ctx.strokeStyle = strokeStyle;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
+    let startX;
+    let startY;
+    let endX;
+    let endY;
+
     if (entity.axis === "vertical") {
-      const trackX = entity.x + entity.width / 2;
-      ctx.moveTo(trackX, entity.minPos + entity.height / 2);
-      ctx.lineTo(trackX, entity.maxPos + entity.height / 2);
+      startX = entity.x + entity.width / 2;
+      endX = startX;
+      startY = entity.minPos + entity.height / 2;
+      endY = entity.maxPos + entity.height / 2;
     } else {
-      const trackY = entity.y + entity.height / 2;
-      ctx.moveTo(entity.minPos + entity.width / 2, trackY);
-      ctx.lineTo(entity.maxPos + entity.width / 2, trackY);
+      startY = entity.y + entity.height / 2;
+      endY = startY;
+      startX = entity.minPos + entity.width / 2;
+      endX = entity.maxPos + entity.width / 2;
     }
+
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    ctx.fillStyle = strokeStyle;
+    ctx.beginPath();
+    ctx.arc(startX, startY, 4, 0, Math.PI * 2);
+    ctx.arc(endX, endY, 4, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   class MovingBlocker {

@@ -100,23 +100,30 @@ body {
 }
 
 .start-button {
-  padding: 0.75rem 1.75rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  position: relative;
+  overflow: hidden;
+  padding: 0.72rem 1.65rem;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #06101a;
-  background: linear-gradient(135deg, var(--neon-cyan) 0%, #67e8f9 100%);
-  border: none;
+  color: #05111d;
+  background: linear-gradient(135deg, #22d3ee 0%, #38bdf8 55%, #a855f7 100%);
+  border: 1px solid rgba(186, 230, 253, 0.45);
   border-radius: var(--radius-sm);
-  box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+  box-shadow:
+    0 6px 20px rgba(34, 211, 238, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  transition: transform 0.16s ease, box-shadow 0.22s ease, filter 0.22s ease;
 }
 
 .start-button:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 0 24px rgba(34, 211, 238, 0.55);
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+  box-shadow:
+    0 10px 26px rgba(34, 211, 238, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .start-button:active {
@@ -128,29 +135,62 @@ body {
   outline-offset: 3px;
 }
 
+.audio-controls-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.28rem 0.6rem 0.28rem 0.28rem;
+  background-color: rgba(15, 23, 46, 0.9);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  border-radius: var(--radius-sm);
+}
+
 .mute-button {
-  padding: 0.72rem 1.15rem;
-  font-size: 0.85rem;
+  padding: 0.56rem 1rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-primary);
-  background-color: #161f3d;
-  border: 1px solid rgba(129, 140, 248, 0.55);
-  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #1d2952 0%, #131c3a 100%);
+  border: 1px solid rgba(129, 140, 248, 0.5);
+  border-radius: 6px;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.16s ease, color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
 }
 
 .mute-button:hover {
+  transform: translateY(-1px);
   border-color: var(--neon-cyan);
   color: var(--neon-cyan);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.28);
 }
 
 .mute-button.is-muted {
   color: #fda4af;
-  border-color: rgba(251, 113, 133, 0.6);
-  background-color: rgba(58, 18, 34, 0.75);
+  border-color: rgba(251, 113, 133, 0.68);
+  background: linear-gradient(180deg, rgba(76, 20, 42, 0.9), rgba(48, 12, 28, 0.9));
+}
+
+.volume-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.volume-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+}
+
+.volume-slider {
+  width: 82px;
+  accent-color: #22d3ee;
+  cursor: pointer;
 }
 
 /* Main game stage wrapper: HUD bar + play area + bottom instructions */
@@ -267,58 +307,19 @@ body {
   color: var(--text-muted);
 }
 
-.level-selector {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.level-selector-label {
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-right: 0.15rem;
-}
-
-.level-select-btn {
-  min-width: 2rem;
-  height: 2rem;
-  padding: 0 0.5rem;
+/* Phase 20: Automatic campaign stage badge (replaces manual level selection) */
+.stage-progress-badge {
+  padding: 0.35rem 0.85rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--text-primary);
-  background-color: #0b1022;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-}
-
-.level-select-btn:hover {
-  border-color: var(--neon-cyan);
-  color: var(--neon-cyan);
-}
-
-.level-select-btn.is-completed {
-  border-color: #34d399;
-  color: #6ee7b7;
-}
-
-.level-select-btn.is-locked-preview {
-  border-style: dashed;
-  opacity: 0.72;
-}
-
-.level-select-btn.is-active {
-  color: #06101a;
-  background-color: var(--neon-cyan);
-  border-color: var(--neon-cyan);
-  border-style: solid;
-  opacity: 1;
-  box-shadow: 0 0 10px rgba(34, 211, 238, 0.4);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a5f3fc;
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.35), rgba(88, 28, 135, 0.35));
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 /* Central rectangular play area hosting the responsive game canvas */
@@ -392,18 +393,72 @@ body {
   transform: translateY(0) scale(1);
 }
 
+.overlay-card.is-home {
+  max-width: 540px;
+  padding: 1.85rem 2rem;
+  background: radial-gradient(circle at top, rgba(30, 41, 88, 0.96), rgba(11, 16, 36, 0.98));
+  border-color: #38bdf8;
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.78),
+    0 0 36px rgba(34, 211, 238, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.home-title {
+  font-size: clamp(1.75rem, 4.2vw, 2.5rem);
+  letter-spacing: 0.16em;
+  background: linear-gradient(90deg, #67e8f9 0%, #c084fc 52%, #f472b6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.35));
+}
+
+.overlay-tagline {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+  max-width: 44ch;
+}
+
+.home-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.home-badge {
+  padding: 0.24rem 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #bae6fd;
+  background-color: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 999px;
+}
+
 .overlay-card.is-victory {
   border-color: #34d399;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(52, 211, 153, 0.28);
 }
 
 .overlay-card.is-victory.is-final-victory {
+  max-width: 520px;
+  background: radial-gradient(circle at top, rgba(49, 40, 12, 0.95), rgba(14, 19, 40, 0.98));
   border-color: #facc15;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 28px rgba(250, 204, 21, 0.36);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 38px rgba(250, 204, 21, 0.42);
 }
 
 .overlay-card.is-victory.is-final-victory .overlay-eyebrow {
   color: #fde047;
+}
+
+.overlay-card.is-victory.is-final-victory .overlay-title {
+  color: #fef08a;
+  text-shadow: 0 0 18px rgba(250, 204, 21, 0.4);
 }
 
 .overlay-btn.is-hidden {
@@ -446,7 +501,7 @@ body {
 .overlay-hint {
   font-size: 0.82rem;
   color: var(--text-muted);
-  max-width: 36ch;
+  max-width: 38ch;
 }
 
 .overlay-actions {
@@ -457,42 +512,92 @@ body {
   gap: 0.75rem;
 }
 
+@keyframes heroPulseGlow {
+  0%, 100% {
+    box-shadow: 0 8px 24px rgba(34, 211, 238, 0.42), 0 0 0 0 rgba(34, 211, 238, 0.32);
+  }
+  50% {
+    box-shadow: 0 12px 32px rgba(232, 121, 249, 0.5), 0 0 0 8px rgba(34, 211, 238, 0);
+  }
+}
+
 .overlay-btn {
-  min-width: 124px;
-  padding: 0.68rem 1.35rem;
+  position: relative;
+  overflow: hidden;
+  min-width: 132px;
+  padding: 0.72rem 1.45rem;
   font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-weight: 800;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+  transition: transform 0.16s ease, filter 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
+}
+
+.overlay-btn:hover {
+  transform: translateY(-2px);
 }
 
 .overlay-btn:active {
   transform: translateY(1px);
 }
 
+.overlay-btn:focus-visible {
+  outline: 3px solid #bae6fd;
+  outline-offset: 2px;
+}
+
+.overlay-btn-hero {
+  min-width: 210px;
+  padding: 0.9rem 2.2rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  color: #05111d;
+  background: linear-gradient(135deg, #22d3ee 0%, #67e8f9 45%, #e879f9 100%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  animation: heroPulseGlow 2.4s ease-in-out infinite;
+}
+
+.overlay-btn-hero:hover {
+  filter: brightness(1.1);
+}
+
 .overlay-btn-primary {
   color: #06101a;
   background: linear-gradient(135deg, var(--neon-cyan) 0%, #67e8f9 100%);
-  border: none;
-  box-shadow: 0 0 16px rgba(34, 211, 238, 0.32);
+  border: 1px solid rgba(186, 230, 253, 0.4);
+  box-shadow: 0 6px 18px rgba(34, 211, 238, 0.34);
 }
 
 .overlay-btn-primary:hover {
   filter: brightness(1.08);
+  box-shadow: 0 10px 24px rgba(34, 211, 238, 0.5);
 }
 
 .overlay-btn-secondary {
   color: var(--text-primary);
-  background-color: #161f3d;
+  background: linear-gradient(180deg, #1b264c 0%, #131b38 100%);
   border: 1px solid rgba(168, 85, 247, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
 }
 
 .overlay-btn-secondary:hover {
   border-color: var(--neon-pink);
   color: #f5d0fe;
+  box-shadow: 0 8px 18px rgba(232, 121, 249, 0.28);
+}
+
+.overlay-card.is-victory.is-final-victory #victory-menu-button {
+  color: #1c1202;
+  background: linear-gradient(135deg, #fde047 0%, #facc15 100%);
+  border-color: rgba(254, 249, 195, 0.65);
+  box-shadow: 0 8px 22px rgba(250, 204, 21, 0.4);
+}
+
+.overlay-card.is-victory.is-final-victory #victory-menu-button:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 28px rgba(250, 204, 21, 0.6);
 }
 
 /* Phase 8: Dance sequence progress & visual feedback panel */
@@ -805,8 +910,13 @@ body {
 
   .game-controls {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 0.55rem;
+  }
+
+  .audio-controls-group {
+    justify-content: space-between;
+    width: 100%;
   }
 
   .status-message {
@@ -814,11 +924,19 @@ body {
     font-size: 0.82rem;
   }
 
-  .start-button,
-  .mute-button {
+  .start-button {
     width: 100%;
     padding: 0.65rem 0.75rem;
     font-size: 0.82rem;
+  }
+
+  .mute-button {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.78rem;
+  }
+
+  .volume-slider {
+    width: 96px;
   }
 
   .hud-panel {
@@ -839,15 +957,9 @@ body {
     gap: 0.55rem;
   }
 
-  .level-selector {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .level-select-btn {
-    flex: 1 1 0;
-    min-width: 0;
-    height: 2.25rem;
+  .stage-progress-badge {
+    font-size: 0.74rem;
+    padding: 0.28rem 0.68rem;
   }
 
   .play-area {
@@ -856,13 +968,40 @@ body {
   }
 
   .stage-overlay {
-    padding: 0.6rem;
+    padding: 0.5rem;
     overflow-y: auto;
+    align-items: flex-start;
   }
 
-  .overlay-card {
-    padding: 0.95rem 1rem;
-    gap: 0.45rem;
+  .overlay-card,
+  .overlay-card.is-home,
+  .overlay-card.is-victory.is-final-victory {
+    margin: auto 0;
+    padding: 0.85rem 0.95rem;
+    gap: 0.42rem;
+  }
+
+  .home-title {
+    font-size: 1.35rem;
+  }
+
+  .overlay-tagline {
+    font-size: 0.76rem;
+  }
+
+  .home-badges {
+    gap: 0.3rem;
+  }
+
+  .home-badge {
+    font-size: 0.65rem;
+    padding: 0.18rem 0.5rem;
+  }
+
+  .overlay-btn-hero {
+    min-width: 170px;
+    padding: 0.65rem 1.4rem;
+    font-size: 0.9rem;
   }
 
   .overlay-title {
