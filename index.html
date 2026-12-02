@@ -16,6 +16,7 @@
   <script src="js/game-state.js" defer></script>
   <script src="js/audio.js" defer></script>
   <script src="js/effects.js" defer></script>
+  <script src="js/touch-controls.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -171,6 +172,30 @@
         <p id="sequence-feedback" class="sequence-feedback" role="status" aria-live="polite">
           Enter moves with Arrow Keys.
         </p>
+      </section>
+
+      <section id="touch-controls" class="touch-controls" aria-label="Touch controls">
+        <div class="touch-pad-group">
+          <span class="touch-pad-label">Move (WASD)</span>
+          <div class="touch-dpad">
+            <button type="button" class="touch-btn touch-up" data-move-dir="up" aria-label="Move up">&#9650;</button>
+            <button type="button" class="touch-btn touch-left" data-move-dir="left" aria-label="Move left">&#9664;</button>
+            <span class="touch-center" aria-hidden="true"></span>
+            <button type="button" class="touch-btn touch-right" data-move-dir="right" aria-label="Move right">&#9654;</button>
+            <button type="button" class="touch-btn touch-down" data-move-dir="down" aria-label="Move down">&#9660;</button>
+          </div>
+        </div>
+
+        <div class="touch-pad-group">
+          <span class="touch-pad-label is-dance">Dance (Arrows)</span>
+          <div class="touch-dpad is-dance">
+            <button type="button" class="touch-btn touch-up is-dance" data-dance-dir="up" aria-label="Dance up">&#8593;</button>
+            <button type="button" class="touch-btn touch-left is-dance" data-dance-dir="left" aria-label="Dance left">&#8592;</button>
+            <span class="touch-center is-dance" aria-hidden="true">&#9834;</span>
+            <button type="button" class="touch-btn touch-right is-dance" data-dance-dir="right" aria-label="Dance right">&#8594;</button>
+            <button type="button" class="touch-btn touch-down is-dance" data-dance-dir="down" aria-label="Dance down">&#8595;</button>
+          </div>
+        </div>
       </section>
 
       <footer class="instruction-bar" aria-label="Controls guide">

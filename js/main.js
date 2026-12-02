@@ -32,6 +32,7 @@
   let gameStateManager = null;
   let audioManager = null;
   let effectsManager = null;
+  let touchControlsManager = null;
   let wallColliders = [];
   let activeLevel = getLevelById(DEFAULT_LEVEL_ID) || levelConfigs[0] || {
     id: 1,
@@ -770,6 +771,44 @@
         audioManager.stopMusic();
       }
     }
+    if (touchControlsManager && !isPlaying) {
+      touchControlsManager.releaseAllMoves();
+    }
+  }
+
+  /**
+   * Initializes mobile/tablet on-screen touch controls for movement and dance inputs.
+   *
+   * @returns {TouchControlsManager | null}
+   */
+  function initTouchControls() {
+    if (typeof global.TouchControlsManager !== "function") {
+      console.error("[Dance Escape] TouchControlsManager class not found.");
+      return null;
+    }
+
+    const manager = new global.TouchControlsManager({
+      container: document.getElementById("touch-controls"),
+      onMoveChange: function (direction, isActive) {
+        if (audioManager && isActive) {
+          audioManager.ensureContext();
+        }
+        if (player && typeof player.setTouchDirection === "function") {
+          player.setTouchDirection(direction, isActive);
+        }
+      },
+      onDanceTap: function (direction) {
+        if (audioManager) {
+          audioManager.ensureContext();
+        }
+        if (rhythmManager) {
+          rhythmManager.handleInput(direction);
+        }
+      },
+    });
+
+    manager.init();
+    return manager;
   }
 
   /**
@@ -1366,6 +1405,7 @@
     hudManager = initHUD(statusMessage);
     rhythmManager = initRhythm(statusMessage);
     gameStateManager = initGameState(statusMessage);
+    touchControlsManager = initTouchControls();
     initLevelSelector(statusMessage);
 
     loadLevel(DEFAULT_LEVEL_ID, statusMessage, {
@@ -1405,7 +1445,7 @@
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 17 initialized. State:",
+      "[Dance Escape] Phase 18 initialized. State:",
       gameStateManager ? gameStateManager.getState() : "MENU",
       "| Active Level:",
       activeLevel.id + " (" + activeLevel.name + ")",

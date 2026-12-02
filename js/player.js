@@ -130,6 +130,25 @@
     }
 
     /**
+     * Updates a movement direction from on-screen touch controls.
+     *
+     * @param {"up" | "down" | "left" | "right"} direction
+     * @param {boolean} isActive
+     */
+    setTouchDirection(direction, isActive) {
+      if (!Object.prototype.hasOwnProperty.call(this.activeDirections, direction)) {
+        return;
+      }
+
+      if (!this.enabled) {
+        this.resetInput();
+        return;
+      }
+
+      this.activeDirections[direction] = Boolean(isActive);
+    }
+
+    /**
      * Resolves a KeyboardEvent to a movement direction if it matches WASD controls.
      *
      * @param {KeyboardEvent} event
