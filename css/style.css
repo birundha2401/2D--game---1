@@ -281,6 +281,7 @@ body {
 
 /* Central rectangular play area hosting the responsive game canvas */
 .play-area {
+  position: relative;
   width: 100%;
   aspect-ratio: 900 / 500;
   max-height: 520px;
@@ -303,6 +304,128 @@ body {
   max-width: 100%;
   max-height: 100%;
   aspect-ratio: 900 / 500;
+}
+
+/* Phase 15: Game State Overlay Screens (MENU, WON, LOST) */
+.stage-overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background-color: rgba(7, 10, 22, 0.84);
+  backdrop-filter: blur(4px);
+  z-index: 5;
+}
+
+.stage-overlay.is-active {
+  display: flex;
+}
+
+.overlay-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 1.6rem 1.75rem;
+  background-color: rgba(15, 21, 43, 0.96);
+  border: 2px solid var(--neon-cyan);
+  border-radius: var(--radius-md);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(34, 211, 238, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.overlay-card.is-victory {
+  border-color: #34d399;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(52, 211, 153, 0.28);
+}
+
+.overlay-card.is-gameover {
+  border-color: #fb7185;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(251, 113, 133, 0.3);
+}
+
+.overlay-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--neon-cyan);
+}
+
+.overlay-card.is-victory .overlay-eyebrow {
+  color: #6ee7b7;
+}
+
+.overlay-card.is-gameover .overlay-eyebrow {
+  color: #fda4af;
+}
+
+.overlay-title {
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+}
+
+.overlay-subtitle {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.overlay-hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  max-width: 36ch;
+}
+
+.overlay-actions {
+  margin-top: 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.overlay-btn {
+  min-width: 124px;
+  padding: 0.68rem 1.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+}
+
+.overlay-btn:active {
+  transform: translateY(1px);
+}
+
+.overlay-btn-primary {
+  color: #06101a;
+  background: linear-gradient(135deg, var(--neon-cyan) 0%, #67e8f9 100%);
+  border: none;
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.32);
+}
+
+.overlay-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.overlay-btn-secondary {
+  color: var(--text-primary);
+  background-color: #161f3d;
+  border: 1px solid rgba(168, 85, 247, 0.55);
+}
+
+.overlay-btn-secondary:hover {
+  border-color: var(--neon-pink);
+  color: #f5d0fe;
 }
 
 /* Phase 8: Dance sequence progress & visual feedback panel */

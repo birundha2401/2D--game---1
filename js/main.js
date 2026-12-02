@@ -29,6 +29,7 @@
   let doorManager = null;
   let obstacleManager = null;
   let hudManager = null;
+  let gameStateManager = null;
   let wallColliders = [];
   let activeLevel = getLevelById(DEFAULT_LEVEL_ID) || levelConfigs[0] || {
     id: 1,
@@ -87,21 +88,14 @@
   let animationFrameId = null;
 
   /**
-   * Resets the currently active level (Level 1 or Level 2) when Start Game is clicked.
+   * Starts or restarts the active level into PLAYING state.
    *
    * @param {HTMLElement | null} statusElement
    */
   function handleStartClick(statusElement) {
-    loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusElement);
-
-    const levelLabel = "Level " + (activeLevel.id || 1) + ": " + (activeLevel.name || "Training Room");
-    const message = levelLabel + " ready! Enter the sequence and reach the exit.";
-
-    if (statusElement) {
-      statusElement.textContent = message;
-    }
-
-    console.log("[Dance Escape]", message);
+    loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusElement, {
+      nextState: global.GAME_STATES ? global.GAME_STATES.PLAYING : "PLAYING",
+    });
   }
 
   /**
@@ -636,6 +630,10 @@
     const levelId = activeLevel.id || 1;
     const levelName = activeLevel.name || "Training Room";
     const completionMessage = "Level " + levelId + " Complete! " + levelName + " cleared!";
+    const hudState = hudManager ? hudManager.getState() : { score: 0, timerEnabled: false, formattedTime: "--:--" };
+    const summaryText = hudState.timerEnabled
+      ? levelName + " cleared! Score: " + hudState.score + " | Time Left: " + hudState.formattedTime
+      : levelName + " cleared! Score: " + hudState.score;
 
     if (statusMessageEl) {
       statusMessageEl.textContent = completionMessage;
@@ -646,54 +644,14 @@
       sequenceFeedbackEl.textContent = levelName + " complete! You reached the unlocked exit.";
     }
 
-    console.log("[Dance Escape]", completionMessage);
-  }
-
-  /**
-   * Draws a centered stage overlay banner for level completion or timer expiration.
-   *
-   * @param {CanvasRenderingContext2D} ctx
-   */
-  function drawStageOverlay(ctx) {
-    if (!levelCompleted && !levelTimeUp) {
-      return;
+    if (gameStateManager && global.GAME_STATES) {
+      gameStateManager.setState(global.GAME_STATES.WON, {
+        victoryTitleText: "Level " + levelId + " Complete!",
+        victorySummaryText: summaryText,
+      });
     }
 
-    const boxW = 480;
-    const boxH = 110;
-    const boxX = (CANVAS_WIDTH - boxW) / 2;
-    const boxY = (CANVAS_HEIGHT - boxH) / 2;
-    const levelId = activeLevel.id || 1;
-    const levelName = activeLevel.name || "Training Room";
-
-    const isTimeExpired = levelTimeUp && !levelCompleted;
-    const borderColor = isTimeExpired ? "#fb7185" : "#34d399";
-    const titleColor = isTimeExpired ? "#fda4af" : "#6ee7b7";
-    const titleText = isTimeExpired ? "TIME'S UP!" : "LEVEL " + levelId + " COMPLETE!";
-    const subText = isTimeExpired
-      ? levelName + " Timer Expired — Press Start Game to Retry"
-      : levelName + " Cleared — Press Start Game to Replay";
-
-    ctx.save();
-
-    ctx.fillStyle = "rgba(9, 14, 30, 0.9)";
-    ctx.fillRect(boxX, boxY, boxW, boxH);
-
-    ctx.strokeStyle = borderColor;
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(boxX + 1, boxY + 1, boxW - 2, boxH - 2);
-
-    ctx.fillStyle = titleColor;
-    ctx.font = "bold 24px system-ui, -apple-system, Segoe UI, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(titleText, CANVAS_WIDTH / 2, boxY + 40);
-
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "600 14px system-ui, -apple-system, Segoe UI, sans-serif";
-    ctx.fillText(subText, CANVAS_WIDTH / 2, boxY + 76);
-
-    ctx.restore();
+    console.log("[Dance Escape]", completionMessage);
   }
 
   /**
@@ -708,25 +666,123 @@
 
     levelTimeUp = true;
 
-    if (player) {
-      player.resetInput();
-    }
-    if (rhythmManager) {
-      rhythmManager.setEnabled(false);
-    }
-
+    const hudState = hudManager ? hudManager.getState() : { score: 0 };
     const timeUpMessage =
-      "Time's Up! Press Start Game to retry Level " + (activeLevel.id || 1) + ".";
+      "Time's Up! Game Over on Level " + (activeLevel.id || 1) + ".";
     if (statusMessageEl) {
       statusMessageEl.textContent = timeUpMessage;
     }
 
     const sequenceFeedbackEl = document.getElementById("sequence-feedback");
     if (sequenceFeedbackEl) {
-      sequenceFeedbackEl.textContent = "Time expired! Press Start Game to try again.";
+      sequenceFeedbackEl.textContent = "Time expired! Use Restart or Main Menu.";
+    }
+
+    if (gameStateManager && global.GAME_STATES) {
+      gameStateManager.setState(global.GAME_STATES.LOST, {
+        gameOverTitleText: "Game Over",
+        gameOverSummaryText:
+          "Time's Up on " +
+          (activeLevel.name || "Level " + (activeLevel.id || 1)) +
+          "! Final Score: " +
+          hudState.score,
+      });
     }
 
     console.log("[Dance Escape]", timeUpMessage);
+  }
+
+  /**
+   * Synchronizes gameplay controls (WASD & Arrow Keys) so they are active only in PLAYING state.
+   *
+   * @param {string} state
+   */
+  function syncControlsToState(state) {
+    const isPlaying = global.GAME_STATES
+      ? state === global.GAME_STATES.PLAYING
+      : state === "PLAYING";
+
+    if (player && typeof player.setEnabled === "function") {
+      player.setEnabled(isPlaying);
+    }
+    if (rhythmManager && typeof rhythmManager.setEnabled === "function") {
+      rhythmManager.setEnabled(isPlaying);
+    }
+  }
+
+  /**
+   * Initializes GameStateManager (starts in MENU) and binds Start/Victory/Game Over buttons.
+   *
+   * @param {HTMLElement | null} statusMessageEl
+   * @returns {GameStateManager | null}
+   */
+  function initGameState(statusMessageEl) {
+    if (typeof global.GameStateManager !== "function" || !global.GAME_STATES) {
+      console.error("[Dance Escape] GameStateManager class not found.");
+      return null;
+    }
+
+    const manager = new global.GameStateManager({
+      initialState: global.GAME_STATES.MENU,
+      elements: {
+        menuOverlay: document.getElementById("menu-overlay"),
+        victoryOverlay: document.getElementById("victory-overlay"),
+        gameOverOverlay: document.getElementById("gameover-overlay"),
+        menuLevelInfo: document.getElementById("menu-level-info"),
+        victoryTitle: document.getElementById("victory-title"),
+        victorySummary: document.getElementById("victory-summary"),
+        gameOverTitle: document.getElementById("gameover-title"),
+        gameOverSummary: document.getElementById("gameover-summary"),
+      },
+      onStateChange: function (nextState) {
+        syncControlsToState(nextState);
+      },
+    });
+
+    const playBtn = document.getElementById("play-button");
+    const victoryRestartBtn = document.getElementById("victory-restart-button");
+    const victoryMenuBtn = document.getElementById("victory-menu-button");
+    const gameOverRestartBtn = document.getElementById("gameover-restart-button");
+    const gameOverMenuBtn = document.getElementById("gameover-menu-button");
+
+    const bindAction = function (button, handler) {
+      if (!button) return;
+      button.addEventListener("click", function () {
+        handler();
+        if (typeof button.blur === "function") {
+          button.blur();
+        }
+      });
+    };
+
+    bindAction(playBtn, function () {
+      loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
+        nextState: global.GAME_STATES.PLAYING,
+      });
+    });
+
+    bindAction(victoryRestartBtn, function () {
+      loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
+        nextState: global.GAME_STATES.PLAYING,
+      });
+    });
+
+    bindAction(gameOverRestartBtn, function () {
+      loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
+        nextState: global.GAME_STATES.PLAYING,
+      });
+    });
+
+    const goToMenu = function () {
+      loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
+        nextState: global.GAME_STATES.MENU,
+      });
+    };
+
+    bindAction(victoryMenuBtn, goToMenu);
+    bindAction(gameOverMenuBtn, goToMenu);
+
+    return manager;
   }
 
   /**
@@ -906,9 +962,10 @@
    *
    * @param {number} levelId
    * @param {HTMLElement | null} [statusMessageEl]
+   * @param {{ nextState?: string }} [options]
    * @returns {boolean}
    */
-  function loadLevel(levelId, statusMessageEl) {
+  function loadLevel(levelId, statusMessageEl, options = {}) {
     const level = getLevelById(levelId);
     if (!level) {
       console.warn("[Dance Escape] Level not found:", levelId);
@@ -939,14 +996,33 @@
       obstacleManager.loadFromLevel(activeLevel, ROOM_BOUNDS);
     }
     if (rhythmManager) {
-      rhythmManager.setEnabled(true);
       rhythmManager.loadFromLevel(activeLevel, 0);
     }
 
+    const targetState =
+      options.nextState ||
+      (gameStateManager && gameStateManager.isMenu()
+        ? global.GAME_STATES.MENU
+        : global.GAME_STATES
+          ? global.GAME_STATES.PLAYING
+          : "PLAYING");
+
+    if (gameStateManager) {
+      gameStateManager.setState(targetState, {
+        menuInfoText:
+          "Level " + activeLevel.id + " — " + activeLevel.name +
+          " (" + (activeLevel.difficulty || "Easy") + ")",
+      });
+    } else {
+      syncControlsToState(targetState);
+    }
+
     if (statusEl) {
-      statusEl.textContent =
-        "Level " + activeLevel.id + ": " + activeLevel.name +
-        " (" + (activeLevel.difficulty || "Easy") + ") — Complete the sequence and reach the exit.";
+      const isMenuState = gameStateManager && gameStateManager.isMenu();
+      statusEl.textContent = isMenuState
+        ? "Level " + activeLevel.id + ": " + activeLevel.name + " selected — Press Play to begin."
+        : "Level " + activeLevel.id + ": " + activeLevel.name +
+          " (" + (activeLevel.difficulty || "Easy") + ") — Complete the sequence and reach the exit.";
     }
 
     return true;
@@ -966,7 +1042,14 @@
     for (let i = 0; i < buttons.length; i += 1) {
       buttons[i].addEventListener("click", function () {
         const targetId = Number(this.getAttribute("data-level-id"));
-        loadLevel(targetId, statusMessageEl);
+        const stayInMenu = gameStateManager && gameStateManager.isMenu();
+        loadLevel(targetId, statusMessageEl, {
+          nextState: stayInMenu
+            ? global.GAME_STATES.MENU
+            : global.GAME_STATES
+              ? global.GAME_STATES.PLAYING
+              : "PLAYING",
+        });
         if (typeof this.blur === "function") {
           this.blur();
         }
@@ -1001,8 +1084,6 @@
     if (player) {
       player.draw(ctx);
     }
-
-    drawStageOverlay(ctx);
   }
 
   /**
@@ -1034,12 +1115,14 @@
       lastTimestamp = now;
       const deltaTime = Math.min(Math.max(rawDelta, 0), 0.05);
 
-      if (!levelTimeUp) {
-        if (hudManager && !levelCompleted) {
+      const isPlaying = gameStateManager ? gameStateManager.isPlaying() : true;
+
+      if (isPlaying && !levelTimeUp && !levelCompleted) {
+        if (hudManager) {
           hudManager.update(deltaTime);
         }
 
-        if (!levelTimeUp) {
+        if (gameStateManager ? gameStateManager.isPlaying() : !levelTimeUp) {
           const blockerColliders = obstacleManager ? obstacleManager.getColliders() : [];
           const solidColliders = wallColliders.concat(blockerColliders);
 
@@ -1093,9 +1176,12 @@
     obstacleManager = initObstacles();
     hudManager = initHUD(statusMessage);
     rhythmManager = initRhythm(statusMessage);
+    gameStateManager = initGameState(statusMessage);
     initLevelSelector(statusMessage);
 
-    loadLevel(DEFAULT_LEVEL_ID, statusMessage);
+    loadLevel(DEFAULT_LEVEL_ID, statusMessage, {
+      nextState: global.GAME_STATES ? global.GAME_STATES.MENU : "MENU",
+    });
 
     const canvasSetup = initCanvas();
     if (canvasSetup) {
@@ -1104,8 +1190,8 @@
     }
 
     global.DanceEscape = {
-      loadLevel: function (levelId) {
-        return loadLevel(levelId, statusMessage);
+      loadLevel: function (levelId, options) {
+        return loadLevel(levelId, statusMessage, options);
       },
       getActiveLevel: function () {
         return activeLevel;
@@ -1113,18 +1199,19 @@
       getHUDState: function () {
         return hudManager ? hudManager.getState() : null;
       },
+      getGameState: function () {
+        return gameStateManager ? gameStateManager.getState() : null;
+      },
     };
 
     const plannedLevels =
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 14 initialized. Active Level:",
+      "[Dance Escape] Phase 15 initialized. State:",
+      gameStateManager ? gameStateManager.getState() : "MENU",
+      "| Active Level:",
       activeLevel.id + " (" + activeLevel.name + ")",
-      "| Difficulty:",
-      activeLevel.difficulty,
-      "| Timer:",
-      hudManager ? hudManager.getState().formattedTime : "--:--",
       "| Levels available:",
       levelConfigs.length + "/" + plannedLevels
     );

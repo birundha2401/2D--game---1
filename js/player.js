@@ -74,6 +74,19 @@
       this._boundKeyUp = null;
       this._boundBlur = null;
       this._inputTarget = null;
+      this.enabled = true;
+    }
+
+    /**
+     * Enables or disables player movement input (e.g. only active in PLAYING state).
+     *
+     * @param {boolean} isEnabled
+     */
+    setEnabled(isEnabled) {
+      this.enabled = Boolean(isEnabled);
+      if (!this.enabled) {
+        this.resetInput();
+      }
     }
 
     /**
@@ -152,6 +165,10 @@
       this.unbindControls();
 
       this._boundKeyDown = (event) => {
+        if (!this.enabled) {
+          return;
+        }
+
         const direction = this.matchDirection(event);
         if (!direction) {
           return;
@@ -209,6 +226,19 @@
       this._boundKeyUp = null;
       this._boundBlur = null;
       this._inputTarget = null;
+      this.enabled = true;
+    }
+
+    /**
+     * Enables or disables player movement input (e.g. only active in PLAYING state).
+     *
+     * @param {boolean} isEnabled
+     */
+    setEnabled(isEnabled) {
+      this.enabled = Boolean(isEnabled);
+      if (!this.enabled) {
+        this.resetInput();
+      }
     }
 
     /**
@@ -238,7 +268,7 @@
      * @param {{ up?: boolean, down?: boolean, left?: boolean, right?: boolean }} [inputOverride]
      */
     update(deltaTime, roomBounds, optionsOrInput, inputOverride) {
-      if (typeof deltaTime !== "number" || deltaTime <= 0) {
+      if (!this.enabled || typeof deltaTime !== "number" || deltaTime <= 0) {
         return;
       }
 

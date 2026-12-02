@@ -13,6 +13,7 @@
   <script src="js/doors.js" defer></script>
   <script src="js/obstacles.js" defer></script>
   <script src="js/hud.js" defer></script>
+  <script src="js/game-state.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -81,6 +82,61 @@
           height="500"
           aria-label="Dance Escape game canvas"
         ></canvas>
+
+        <!-- Phase 15: Game State Overlays (MENU, WON, LOST) -->
+        <div id="menu-overlay" class="stage-overlay is-active" role="dialog" aria-label="Start Game Menu">
+          <div class="overlay-card">
+            <span class="overlay-eyebrow">RHYTHM ESCAPE ARENA</span>
+            <h2 class="overlay-title">DANCE ESCAPE</h2>
+            <p id="menu-level-info" class="overlay-subtitle">
+              Level 1 — Training Room (Easy)
+            </p>
+            <p class="overlay-hint">
+              Move with WASD, enter dance sequences with Arrow Keys, and reach the unlocked EXIT.
+            </p>
+            <div class="overlay-actions">
+              <button id="play-button" class="overlay-btn overlay-btn-primary" type="button">
+                Play
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="victory-overlay" class="stage-overlay" role="dialog" aria-label="Victory Screen">
+          <div class="overlay-card is-victory">
+            <span class="overlay-eyebrow">STAGE CLEARED</span>
+            <h2 id="victory-title" class="overlay-title">Level 1 Complete!</h2>
+            <p id="victory-summary" class="overlay-subtitle">
+              Training Room cleared! Score: 0
+            </p>
+            <div class="overlay-actions">
+              <button id="victory-restart-button" class="overlay-btn overlay-btn-primary" type="button">
+                Restart
+              </button>
+              <button id="victory-menu-button" class="overlay-btn overlay-btn-secondary" type="button">
+                Main Menu
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="gameover-overlay" class="stage-overlay" role="dialog" aria-label="Game Over Screen">
+          <div class="overlay-card is-gameover">
+            <span class="overlay-eyebrow">TIME EXPIRED</span>
+            <h2 id="gameover-title" class="overlay-title">Game Over</h2>
+            <p id="gameover-summary" class="overlay-subtitle">
+              Time's Up! Score: 0
+            </p>
+            <div class="overlay-actions">
+              <button id="gameover-restart-button" class="overlay-btn overlay-btn-primary" type="button">
+                Restart
+              </button>
+              <button id="gameover-menu-button" class="overlay-btn overlay-btn-secondary" type="button">
+                Main Menu
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <section id="sequence-panel" class="sequence-panel" aria-label="Dance sequence progress">
