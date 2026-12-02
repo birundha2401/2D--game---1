@@ -164,6 +164,31 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Phase 11: Active level banner */
+.level-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.65rem 1.1rem;
+  background-color: rgba(21, 28, 54, 0.85);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  border-radius: var(--radius-sm);
+}
+
+.level-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--neon-cyan);
+}
+
+.level-description {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
 /* Central rectangular play area hosting the responsive game canvas */
 .play-area {
   width: 100%;
