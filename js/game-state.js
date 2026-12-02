@@ -1,7 +1,7 @@
 /**
- * Dance Escape - Phase 15: Game State Management
- * Manages MENU, PLAYING, WON, and LOST states, coordinates stage overlay
- * screens, and restricts gameplay controls to the PLAYING state.
+ * Dance Escape - Phase 16: Game State & Level Progression Management
+ * Manages MENU, PLAYING, WON, and LOST states, tracks unlocked and completed
+ * levels across navigation, and updates Menu, Victory, Final Victory, and Game Over screens.
  */
 (function (global) {
   "use strict";
@@ -24,11 +24,13 @@
     /**
      * @param {object} [options]
      * @param {string} [options.initialState]
+     * @param {number} [options.totalLevels]
      * @param {object} [options.elements]
      * @param {(nextState: string, prevState: string, details?: object) => void} [options.onStateChange]
      */
     constructor(options = {}) {
       this.elements = options.elements || {};
+      this.totalLevels = typeof options.totalLevels === "number" ? options.totalLevels : 5;
       this.onStateChange =
         typeof options.onStateChange === "function" ? options.onStateChange : null;
 
@@ -37,14 +39,12 @@
           ? options.initialState
           : GAME_STATES.MENU;
 
+      this.unlockedLevels = new Set([1]);
+      this.completedLevels = new Set();
+
       this.syncOverlays();
     }
 
-    /**
-     * Returns the current game state.
-     *
-     * @returns {"MENU" | "PLAYING" | "WON" | "LOST"}
-     */
     getState() {
       return this.currentState;
     }
@@ -63,6 +63,45 @@
 
     isLost() {
       return this.currentState === GAME_STATES.LOST;
+    }
+
+    /**
+     * Marks a level as completed and unlocks the next level (up to totalLevels).
+     *
+     * @param {number} levelId
+     * @returns {number | null} Next unlocked level ID, or null if final level.
+     */
+    completeLevel(levelId) {
+      if (typeof levelId !== "number" || levelId < 1) {
+        return null;
+      }
+
+      this.unlockedLevels.add(levelId);
+      this.completedLevels.add(levelId);
+
+      const nextLevelId = levelId + 1;
+      if (nextLevelId <= this.totalLevels) {
+        this.unlockedLevels.add(nextLevelId);
+        return nextLevelId;
+      }
+
+      return null;
+    }
+
+    isLevelUnlocked(levelId) {
+      return this.unlockedLevels.has(levelId);
+    }
+
+    isLevelCompleted(levelId) {
+      return this.completedLevels.has(levelId);
+    }
+
+    getProgress() {
+      return {
+        totalLevels: this.totalLevels,
+        unlockedLevels: Array.from(this.unlockedLevels).sort((a, b) => a - b),
+        completedLevels: Array.from(this.completedLevels).sort((a, b) => a - b),
+      };
     }
 
     /**
@@ -91,7 +130,7 @@
     }
 
     /**
-     * Updates visibility and summary text for Menu, Victory, and Game Over screens.
+     * Updates visibility, labels, and button states for Menu, Victory, and Game Over screens.
      *
      * @param {object} [details]
      */
@@ -99,6 +138,9 @@
       const {
         menuOverlay,
         victoryOverlay,
+        victoryCard,
+        victoryEyebrow,
+        victoryNextBtn,
         gameOverOverlay,
         menuLevelInfo,
         victoryTitle,
@@ -117,6 +159,22 @@
 
       if (gameOverOverlay && gameOverOverlay.classList) {
         gameOverOverlay.classList.toggle("is-active", this.currentState === GAME_STATES.LOST);
+      }
+
+      if (victoryCard && victoryCard.classList) {
+        victoryCard.classList.toggle("is-final-victory", Boolean(details.isFinalVictory));
+      }
+
+      if (victoryEyebrow && details.victoryEyebrowText) {
+        victoryEyebrow.textContent = details.victoryEyebrowText;
+      }
+
+      if (victoryNextBtn) {
+        const showNext = Boolean(details.hasNextLevel);
+        victoryNextBtn.hidden = !showNext;
+        if (victoryNextBtn.classList) {
+          victoryNextBtn.classList.toggle("is-hidden", !showNext);
+        }
       }
 
       if (menuLevelInfo && details.menuInfoText) {
@@ -144,4 +202,3 @@
   global.GAME_STATES = GAME_STATES;
   global.GameStateManager = GameStateManager;
 })(window);
-

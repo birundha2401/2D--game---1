@@ -587,6 +587,14 @@
         const btnLevel = Number(btn.getAttribute("data-level-id"));
         if (btn.classList) {
           btn.classList.toggle("is-active", btnLevel === level.id);
+          btn.classList.toggle(
+            "is-completed",
+            Boolean(gameStateManager && gameStateManager.isLevelCompleted(btnLevel))
+          );
+          btn.classList.toggle(
+            "is-locked-preview",
+            Boolean(gameStateManager && !gameStateManager.isLevelUnlocked(btnLevel))
+          );
         }
       }
     }
@@ -629,11 +637,32 @@
 
     const levelId = activeLevel.id || 1;
     const levelName = activeLevel.name || "Training Room";
-    const completionMessage = "Level " + levelId + " Complete! " + levelName + " cleared!";
+    const nextLevelId = gameStateManager ? gameStateManager.completeLevel(levelId) : null;
+    const isFinalVictory = nextLevelId === null;
+    updateLevelBanner(activeLevel);
+
+    const completionMessage = isFinalVictory
+      ? "Grand Victory! All 5 Levels Cleared!"
+      : "Level " + levelId + " Complete! Level " + nextLevelId + " unlocked!";
     const hudState = hudManager ? hudManager.getState() : { score: 0, timerEnabled: false, formattedTime: "--:--" };
-    const summaryText = hudState.timerEnabled
-      ? levelName + " cleared! Score: " + hudState.score + " | Time Left: " + hudState.formattedTime
-      : levelName + " cleared! Score: " + hudState.score;
+    const progress = gameStateManager ? gameStateManager.getProgress() : { completedLevels: [levelId], totalLevels: 5 };
+
+    const summaryText = isFinalVictory
+      ? "You conquered " +
+        levelName +
+        "! Score: " +
+        hudState.score +
+        " | Completed: " +
+        progress.completedLevels.length +
+        "/" +
+        progress.totalLevels +
+        " Levels"
+      : (hudState.timerEnabled
+          ? levelName + " cleared! Score: " + hudState.score + " | Time Left: " + hudState.formattedTime
+          : levelName + " cleared! Score: " + hudState.score) +
+        " | Level " +
+        nextLevelId +
+        " Unlocked!";
 
     if (statusMessageEl) {
       statusMessageEl.textContent = completionMessage;
@@ -641,12 +670,19 @@
 
     const sequenceFeedbackEl = document.getElementById("sequence-feedback");
     if (sequenceFeedbackEl) {
-      sequenceFeedbackEl.textContent = levelName + " complete! You reached the unlocked exit.";
+      sequenceFeedbackEl.textContent = isFinalVictory
+        ? "Grand Dance Escape complete! You beat the entire game!"
+        : levelName + " complete! Level " + nextLevelId + " unlocked.";
     }
 
     if (gameStateManager && global.GAME_STATES) {
       gameStateManager.setState(global.GAME_STATES.WON, {
-        victoryTitleText: "Level " + levelId + " Complete!",
+        hasNextLevel: !isFinalVictory,
+        isFinalVictory: isFinalVictory,
+        victoryEyebrowText: isFinalVictory ? "FINAL ESCAPE COMPLETE" : "STAGE CLEARED",
+        victoryTitleText: isFinalVictory
+          ? "Grand Victory! All 5 Levels Cleared!"
+          : "Level " + levelId + " Complete!",
         victorySummaryText: summaryText,
       });
     }
@@ -722,11 +758,19 @@
       return null;
     }
 
+    const plannedCount =
+      (gameConfig.settings && gameConfig.settings.plannedLevelCount) ||
+      IMPLEMENTED_LEVEL_IDS.length;
+
     const manager = new global.GameStateManager({
       initialState: global.GAME_STATES.MENU,
+      totalLevels: plannedCount,
       elements: {
         menuOverlay: document.getElementById("menu-overlay"),
         victoryOverlay: document.getElementById("victory-overlay"),
+        victoryCard: document.getElementById("victory-card"),
+        victoryEyebrow: document.getElementById("victory-eyebrow"),
+        victoryNextBtn: document.getElementById("victory-next-button"),
         gameOverOverlay: document.getElementById("gameover-overlay"),
         menuLevelInfo: document.getElementById("menu-level-info"),
         victoryTitle: document.getElementById("victory-title"),
@@ -740,6 +784,7 @@
     });
 
     const playBtn = document.getElementById("play-button");
+    const victoryNextBtn = document.getElementById("victory-next-button");
     const victoryRestartBtn = document.getElementById("victory-restart-button");
     const victoryMenuBtn = document.getElementById("victory-menu-button");
     const gameOverRestartBtn = document.getElementById("gameover-restart-button");
@@ -755,22 +800,23 @@
       });
     };
 
-    bindAction(playBtn, function () {
+    const restartActiveLevel = function () {
       loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
         nextState: global.GAME_STATES.PLAYING,
       });
-    });
+    };
 
-    bindAction(victoryRestartBtn, function () {
-      loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
-        nextState: global.GAME_STATES.PLAYING,
-      });
-    });
+    bindAction(playBtn, restartActiveLevel);
+    bindAction(victoryRestartBtn, restartActiveLevel);
+    bindAction(gameOverRestartBtn, restartActiveLevel);
 
-    bindAction(gameOverRestartBtn, function () {
-      loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
-        nextState: global.GAME_STATES.PLAYING,
-      });
+    bindAction(victoryNextBtn, function () {
+      const nextId = (activeLevel.id || 1) + 1;
+      if (getLevelById(nextId)) {
+        loadLevel(nextId, statusMessageEl, {
+          nextState: global.GAME_STATES.PLAYING,
+        });
+      }
     });
 
     const goToMenu = function () {
@@ -781,6 +827,23 @@
 
     bindAction(victoryMenuBtn, goToMenu);
     bindAction(gameOverMenuBtn, goToMenu);
+
+    const restartCode =
+      (gameConfig.controls && gameConfig.controls.restart) || "KeyR";
+    if (typeof global.addEventListener === "function") {
+      global.addEventListener("keydown", function (event) {
+        if (!event || event.repeat) {
+          return;
+        }
+        const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
+        if ((event.code === restartCode || key === "r") && !manager.isMenu()) {
+          if (typeof event.preventDefault === "function") {
+            event.preventDefault();
+          }
+          restartActiveLevel();
+        }
+      });
+    }
 
     return manager;
   }
@@ -1202,13 +1265,16 @@
       getGameState: function () {
         return gameStateManager ? gameStateManager.getState() : null;
       },
+      getProgress: function () {
+        return gameStateManager ? gameStateManager.getProgress() : null;
+      },
     };
 
     const plannedLevels =
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 15 initialized. State:",
+      "[Dance Escape] Phase 16 initialized. State:",
       gameStateManager ? gameStateManager.getState() : "MENU",
       "| Active Level:",
       activeLevel.id + " (" + activeLevel.name + ")",

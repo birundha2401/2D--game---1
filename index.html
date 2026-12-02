@@ -103,14 +103,17 @@
         </div>
 
         <div id="victory-overlay" class="stage-overlay" role="dialog" aria-label="Victory Screen">
-          <div class="overlay-card is-victory">
-            <span class="overlay-eyebrow">STAGE CLEARED</span>
+          <div id="victory-card" class="overlay-card is-victory">
+            <span id="victory-eyebrow" class="overlay-eyebrow">STAGE CLEARED</span>
             <h2 id="victory-title" class="overlay-title">Level 1 Complete!</h2>
             <p id="victory-summary" class="overlay-subtitle">
               Training Room cleared! Score: 0
             </p>
             <div class="overlay-actions">
-              <button id="victory-restart-button" class="overlay-btn overlay-btn-primary" type="button">
+              <button id="victory-next-button" class="overlay-btn overlay-btn-primary" type="button">
+                Next Level
+              </button>
+              <button id="victory-restart-button" class="overlay-btn overlay-btn-secondary" type="button">
                 Restart
               </button>
               <button id="victory-menu-button" class="overlay-btn overlay-btn-secondary" type="button">
