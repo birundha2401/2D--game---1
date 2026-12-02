@@ -1,21 +1,24 @@
 /**
- * Dance Escape - Phase 4: Game Room Environment
- * Renders a static futuristic 2D dance arena inside the 900x500 canvas
- * while preserving all Phase 1-3 initialization and UI functionality.
+ * Dance Escape - Phase 5: Configuration & Level Architecture Integration
+ * Connects centralized GAME_CONFIG and LEVEL_CONFIGS while preserving the
+ * Phase 4 dance-room rendering loop and all Phase 1-3 UI functionality.
  */
-(function () {
+(function (global) {
   "use strict";
 
-  const CANVAS_WIDTH = 900;
-  const CANVAS_HEIGHT = 500;
-  const WALL_THICKNESS = 24;
-  const TILE_SIZE = 40;
+  const gameConfig = global.GAME_CONFIG || {};
+  const levelConfigs = Array.isArray(global.LEVEL_CONFIGS) ? global.LEVEL_CONFIGS : [];
+
+  const CANVAS_WIDTH = (gameConfig.canvas && gameConfig.canvas.width) || 900;
+  const CANVAS_HEIGHT = (gameConfig.canvas && gameConfig.canvas.height) || 500;
+  const WALL_THICKNESS = (gameConfig.room && gameConfig.room.wallThickness) || 24;
+  const TILE_SIZE = (gameConfig.room && gameConfig.room.tileSize) || 40;
 
   const ROOM_BOUNDS = {
-    x: 70,
-    y: 50,
-    width: 760,
-    height: 400,
+    x: (gameConfig.room && gameConfig.room.x) || 70,
+    y: (gameConfig.room && gameConfig.room.y) || 50,
+    width: (gameConfig.room && gameConfig.room.width) || 760,
+    height: (gameConfig.room && gameConfig.room.height) || 400,
   };
 
   const COLORS = {
@@ -474,7 +477,15 @@
       startRenderLoop(canvasSetup.ctx);
     }
 
-    console.log("[Dance Escape] Phase 4 initialized.");
+    const plannedLevels =
+      (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
+
+    console.log(
+      "[Dance Escape] Phase 5 initialized. Title:",
+      gameConfig.title || "Dance Escape",
+      "| Levels loaded:",
+      levelConfigs.length + "/" + plannedLevels
+    );
   }
 
   if (document.readyState === "loading") {
@@ -482,4 +493,4 @@
   } else {
     init();
   }
-})();
+})(window);
