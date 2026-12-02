@@ -22,6 +22,7 @@
   };
 
   let player = null;
+  let rhythmManager = null;
 
   const COLORS = {
     outerTop: "#070917",
@@ -457,6 +458,41 @@
   }
 
   /**
+   * Initializes dance sequence tracking and Arrow Key validation for Level 1.
+   *
+   * @returns {RhythmManager | null}
+   */
+  function initRhythm() {
+    if (typeof global.RhythmManager !== "function") {
+      console.error("[Dance Escape] RhythmManager class not found.");
+      return null;
+    }
+
+    const danceControls =
+      gameConfig.controls && gameConfig.controls.dance
+        ? gameConfig.controls.dance
+        : undefined;
+    const firstLevel = levelConfigs[0] || {};
+
+    const manager = new global.RhythmManager({
+      controls: danceControls,
+      elements: {
+        panel: document.getElementById("sequence-panel"),
+        nameEl: document.getElementById("sequence-name"),
+        progressEl: document.getElementById("sequence-progress"),
+        stepsEl: document.getElementById("sequence-steps"),
+        feedbackEl: document.getElementById("sequence-feedback"),
+        correctEl: document.getElementById("sequence-correct"),
+        incorrectEl: document.getElementById("sequence-incorrect"),
+      },
+    });
+
+    manager.loadFromLevel(firstLevel, 0);
+    manager.bindControls(global);
+    return manager;
+  }
+
+  /**
    * Renders a complete dance room frame onto the 900x500 canvas.
    *
    * @param {CanvasRenderingContext2D} ctx
@@ -531,6 +567,7 @@
     }
 
     player = initPlayer();
+    rhythmManager = initRhythm();
 
     const canvasSetup = initCanvas();
     if (canvasSetup) {
@@ -542,11 +579,14 @@
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 7 initialized. Title:",
+      "[Dance Escape] Phase 8 initialized. Title:",
       gameConfig.title || "Dance Escape",
       "| Levels loaded:",
       levelConfigs.length + "/" + plannedLevels,
-      player ? "| Player spawn: (" + player.x + ", " + player.y + ")" : ""
+      player ? "| Player spawn: (" + player.x + ", " + player.y + ")" : "",
+      rhythmManager
+        ? "| Sequence: " + rhythmManager.sequenceLabel + " (" + rhythmManager.sequence.length + " steps)"
+        : ""
     );
   }
 
