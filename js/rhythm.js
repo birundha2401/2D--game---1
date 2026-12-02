@@ -36,8 +36,11 @@
     constructor(options = {}) {
       this.controls = Object.assign({}, DEFAULT_DANCE_CONTROLS, options.controls || {});
       this.elements = options.elements || {};
+      this.onCorrectMove =
+        typeof options.onCorrectMove === "function" ? options.onCorrectMove : null;
       this.onSequenceComplete =
         typeof options.onSequenceComplete === "function" ? options.onSequenceComplete : null;
+      this.enabled = true;
 
       this.sequenceId = "";
       this.sequenceLabel = "Dance Sequence";
@@ -188,13 +191,22 @@
     }
 
     /**
+     * Enables or disables dance sequence input handling (e.g. when time expires).
+     *
+     * @param {boolean} isEnabled
+     */
+    setEnabled(isEnabled) {
+      this.enabled = Boolean(isEnabled);
+    }
+
+    /**
      * Validates a single dance direction input against the active sequence step.
      *
      * @param {"up" | "down" | "left" | "right"} direction
      * @returns {{ valid: boolean, complete: boolean, expected: string | null }}
      */
     handleInput(direction) {
-      if (this.sequence.length === 0 || this.isComplete) {
+      if (!this.enabled || this.sequence.length === 0 || this.isComplete) {
         return {
           valid: false,
           complete: this.isComplete,
@@ -217,6 +229,14 @@
 
         this.triggerFlash("correct");
         this.renderUI();
+
+        if (this.onCorrectMove) {
+          this.onCorrectMove({
+            direction,
+            currentIndex: this.currentIndex,
+            totalSteps: this.sequence.length,
+          });
+        }
 
         if (this.isComplete && this.onSequenceComplete) {
           this.onSequenceComplete({

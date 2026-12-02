@@ -21,13 +21,14 @@
     height: (gameConfig.room && gameConfig.room.height) || 400,
   };
 
-  const DEFAULT_LEVEL_ID = 3;
+  const DEFAULT_LEVEL_ID = 1;
   const IMPLEMENTED_LEVEL_IDS = [1, 2, 3, 4, 5];
 
   let player = null;
   let rhythmManager = null;
   let doorManager = null;
   let obstacleManager = null;
+  let hudManager = null;
   let wallColliders = [];
   let activeLevel = getLevelById(DEFAULT_LEVEL_ID) || levelConfigs[0] || {
     id: 1,
@@ -39,9 +40,11 @@
     doors: [],
     danceSequences: [],
     obstacles: { blockers: [], platforms: [] },
+    timeLimit: { enabled: false, seconds: null },
   };
   let activeSequenceIndex = 0;
   let levelCompleted = false;
+  let levelTimeUp = false;
 
   /**
    * Looks up an implemented level configuration (Levels 1-5).
@@ -626,6 +629,10 @@
     }
 
     levelCompleted = true;
+    if (hudManager) {
+      hudManager.stopTimer();
+    }
+
     const levelId = activeLevel.id || 1;
     const levelName = activeLevel.name || "Training Room";
     const completionMessage = "Level " + levelId + " Complete! " + levelName + " cleared!";
@@ -643,12 +650,12 @@
   }
 
   /**
-   * Draws a clean completion overlay banner inside the dance room canvas.
+   * Draws a centered stage overlay banner for level completion or timer expiration.
    *
    * @param {CanvasRenderingContext2D} ctx
    */
-  function drawCompletionBanner(ctx) {
-    if (!levelCompleted) {
+  function drawStageOverlay(ctx) {
+    if (!levelCompleted && !levelTimeUp) {
       return;
     }
 
@@ -659,26 +666,96 @@
     const levelId = activeLevel.id || 1;
     const levelName = activeLevel.name || "Training Room";
 
+    const isTimeExpired = levelTimeUp && !levelCompleted;
+    const borderColor = isTimeExpired ? "#fb7185" : "#34d399";
+    const titleColor = isTimeExpired ? "#fda4af" : "#6ee7b7";
+    const titleText = isTimeExpired ? "TIME'S UP!" : "LEVEL " + levelId + " COMPLETE!";
+    const subText = isTimeExpired
+      ? levelName + " Timer Expired — Press Start Game to Retry"
+      : levelName + " Cleared — Press Start Game to Replay";
+
     ctx.save();
 
-    ctx.fillStyle = "rgba(9, 14, 30, 0.88)";
+    ctx.fillStyle = "rgba(9, 14, 30, 0.9)";
     ctx.fillRect(boxX, boxY, boxW, boxH);
 
-    ctx.strokeStyle = "#34d399";
+    ctx.strokeStyle = borderColor;
     ctx.lineWidth = 2.5;
     ctx.strokeRect(boxX + 1, boxY + 1, boxW - 2, boxH - 2);
 
-    ctx.fillStyle = "#6ee7b7";
+    ctx.fillStyle = titleColor;
     ctx.font = "bold 24px system-ui, -apple-system, Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("LEVEL " + levelId + " COMPLETE!", CANVAS_WIDTH / 2, boxY + 40);
+    ctx.fillText(titleText, CANVAS_WIDTH / 2, boxY + 40);
 
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "600 14px system-ui, -apple-system, Segoe UI, sans-serif";
-    ctx.fillText(levelName + " Cleared — Press Start Game to Replay", CANVAS_WIDTH / 2, boxY + 76);
+    ctx.fillText(subText, CANVAS_WIDTH / 2, boxY + 76);
 
     ctx.restore();
+  }
+
+  /**
+   * Handles countdown timer expiration for time-limited levels.
+   *
+   * @param {HTMLElement | null} statusMessageEl
+   */
+  function handleTimeUp(statusMessageEl) {
+    if (levelCompleted || levelTimeUp) {
+      return;
+    }
+
+    levelTimeUp = true;
+
+    if (player) {
+      player.resetInput();
+    }
+    if (rhythmManager) {
+      rhythmManager.setEnabled(false);
+    }
+
+    const timeUpMessage =
+      "Time's Up! Press Start Game to retry Level " + (activeLevel.id || 1) + ".";
+    if (statusMessageEl) {
+      statusMessageEl.textContent = timeUpMessage;
+    }
+
+    const sequenceFeedbackEl = document.getElementById("sequence-feedback");
+    if (sequenceFeedbackEl) {
+      sequenceFeedbackEl.textContent = "Time expired! Press Start Game to try again.";
+    }
+
+    console.log("[Dance Escape]", timeUpMessage);
+  }
+
+  /**
+   * Initializes the HUDManager for live level, difficulty, score, and timer updates.
+   *
+   * @param {HTMLElement | null} statusMessageEl
+   * @returns {HUDManager | null}
+   */
+  function initHUD(statusMessageEl) {
+    if (typeof global.HUDManager !== "function") {
+      console.error("[Dance Escape] HUDManager class not found.");
+      return null;
+    }
+
+    const manager = new global.HUDManager({
+      elements: {
+        levelEl: document.getElementById("hud-level"),
+        difficultyEl: document.getElementById("hud-difficulty"),
+        scoreEl: document.getElementById("hud-score"),
+        timerEl: document.getElementById("hud-timer"),
+        timerPanelEl: document.getElementById("hud-timer-panel"),
+      },
+      onTimeUp: function () {
+        handleTimeUp(statusMessageEl);
+      },
+    });
+
+    manager.loadFromLevel(activeLevel);
+    return manager;
   }
 
   /**
@@ -721,6 +798,10 @@
    * @param {HTMLElement | null} sequenceFeedbackEl
    */
   function handleSequenceComplete(info, statusMessageEl, sequenceFeedbackEl) {
+    if (hudManager) {
+      hudManager.awardSequencePoints();
+    }
+
     if (!doorManager) {
       return;
     }
@@ -805,6 +886,11 @@
         correctEl: document.getElementById("sequence-correct"),
         incorrectEl: document.getElementById("sequence-incorrect"),
       },
+      onCorrectMove: function () {
+        if (hudManager) {
+          hudManager.awardMovePoints();
+        }
+      },
       onSequenceComplete: function (info) {
         handleSequenceComplete(info, statusMessageEl, sequenceFeedbackEl);
       },
@@ -832,6 +918,7 @@
     activeLevel = level;
     activeSequenceIndex = 0;
     levelCompleted = false;
+    levelTimeUp = false;
 
     const statusEl = statusMessageEl || document.getElementById("status-message");
     const playerCfg = gameConfig.player || {};
@@ -839,6 +926,9 @@
 
     updateLevelBanner(activeLevel);
 
+    if (hudManager) {
+      hudManager.loadFromLevel(activeLevel);
+    }
     if (player) {
       player.init(spawn, global);
     }
@@ -849,6 +939,7 @@
       obstacleManager.loadFromLevel(activeLevel, ROOM_BOUNDS);
     }
     if (rhythmManager) {
+      rhythmManager.setEnabled(true);
       rhythmManager.loadFromLevel(activeLevel, 0);
     }
 
@@ -911,7 +1002,7 @@
       player.draw(ctx);
     }
 
-    drawCompletionBanner(ctx);
+    drawStageOverlay(ctx);
   }
 
   /**
@@ -943,24 +1034,32 @@
       lastTimestamp = now;
       const deltaTime = Math.min(Math.max(rawDelta, 0), 0.05);
 
-      const blockerColliders = obstacleManager ? obstacleManager.getColliders() : [];
-      const solidColliders = wallColliders.concat(blockerColliders);
-
-      if (obstacleManager) {
-        obstacleManager.update(deltaTime);
-        if (player) {
-          obstacleManager.applyPlatformCarry(player, ROOM_BOUNDS, solidColliders);
-        }
-      }
-
-      if (player) {
-        player.update(deltaTime, ROOM_BOUNDS, { colliders: solidColliders });
-
-        if (obstacleManager) {
-          obstacleManager.resolvePlayerOverlap(player, ROOM_BOUNDS);
+      if (!levelTimeUp) {
+        if (hudManager && !levelCompleted) {
+          hudManager.update(deltaTime);
         }
 
-        checkLevelCompletion(statusMessageEl);
+        if (!levelTimeUp) {
+          const blockerColliders = obstacleManager ? obstacleManager.getColliders() : [];
+          const solidColliders = wallColliders.concat(blockerColliders);
+
+          if (obstacleManager) {
+            obstacleManager.update(deltaTime);
+            if (player) {
+              obstacleManager.applyPlatformCarry(player, ROOM_BOUNDS, solidColliders);
+            }
+          }
+
+          if (player) {
+            player.update(deltaTime, ROOM_BOUNDS, { colliders: solidColliders });
+
+            if (obstacleManager) {
+              obstacleManager.resolvePlayerOverlap(player, ROOM_BOUNDS);
+            }
+
+            checkLevelCompletion(statusMessageEl);
+          }
+        }
       }
 
       renderFrame(ctx);
@@ -992,6 +1091,7 @@
     player = initPlayer();
     doorManager = initDoors();
     obstacleManager = initObstacles();
+    hudManager = initHUD(statusMessage);
     rhythmManager = initRhythm(statusMessage);
     initLevelSelector(statusMessage);
 
@@ -1010,20 +1110,23 @@
       getActiveLevel: function () {
         return activeLevel;
       },
+      getHUDState: function () {
+        return hudManager ? hudManager.getState() : null;
+      },
     };
 
     const plannedLevels =
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 13 initialized. Active Level:",
+      "[Dance Escape] Phase 14 initialized. Active Level:",
       activeLevel.id + " (" + activeLevel.name + ")",
+      "| Difficulty:",
+      activeLevel.difficulty,
+      "| Timer:",
+      hudManager ? hudManager.getState().formattedTime : "--:--",
       "| Levels available:",
-      levelConfigs.length + "/" + plannedLevels,
-      "| Blockers:",
-      obstacleManager ? obstacleManager.blockers.length : 0,
-      "| Platforms:",
-      obstacleManager ? obstacleManager.platforms.length : 0
+      levelConfigs.length + "/" + plannedLevels
     );
   }
 

@@ -12,6 +12,7 @@
   <script src="js/rhythm.js" defer></script>
   <script src="js/doors.js" defer></script>
   <script src="js/obstacles.js" defer></script>
+  <script src="js/hud.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -32,15 +33,19 @@
       <div class="hud-bar" aria-label="Game status HUD">
         <div class="hud-panel">
           <span class="hud-label">LEVEL :</span>
-          <span id="hud-level" class="hud-value">2</span>
+          <span id="hud-level" class="hud-value">1</span>
+        </div>
+        <div class="hud-panel">
+          <span class="hud-label">DIFFICULTY :</span>
+          <span id="hud-difficulty" class="hud-value">Easy</span>
         </div>
         <div class="hud-panel">
           <span class="hud-label">SCORE :</span>
-          <span class="hud-value">0</span>
+          <span id="hud-score" class="hud-value">0</span>
         </div>
-        <div class="hud-panel">
+        <div id="hud-timer-panel" class="hud-panel">
           <span class="hud-label">TIMER :</span>
-          <span class="hud-value">--:--</span>
+          <span id="hud-timer" class="hud-value">--:--</span>
         </div>
       </div>
 
