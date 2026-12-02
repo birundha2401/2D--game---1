@@ -21,19 +21,43 @@
     height: (gameConfig.room && gameConfig.room.height) || 400,
   };
 
+  const DEFAULT_LEVEL_ID = 2;
+  const IMPLEMENTED_LEVEL_IDS = [1, 2];
+
   let player = null;
   let rhythmManager = null;
   let doorManager = null;
+  let obstacleManager = null;
   let wallColliders = [];
-  let activeLevel = levelConfigs[0] || {
+  let activeLevel = getLevelById(DEFAULT_LEVEL_ID) || levelConfigs[0] || {
     id: 1,
     name: "Training Room",
     description: "Introductory stage with no time pressure.",
     spawn: { x: 176, y: 250 },
     doors: [],
     danceSequences: [],
+    obstacles: { blockers: [], platforms: [] },
   };
   let levelCompleted = false;
+
+  /**
+   * Looks up a supported level configuration (Levels 1-2 only in Phase 12).
+   *
+   * @param {number} levelId
+   * @returns {object | null}
+   */
+  function getLevelById(levelId) {
+    if (IMPLEMENTED_LEVEL_IDS.indexOf(levelId) === -1) {
+      return null;
+    }
+
+    for (let i = 0; i < levelConfigs.length; i += 1) {
+      if (levelConfigs[i] && levelConfigs[i].id === levelId) {
+        return levelConfigs[i];
+      }
+    }
+    return null;
+  }
 
   const COLORS = {
     outerTop: "#070917",
@@ -57,25 +81,12 @@
   let animationFrameId = null;
 
   /**
-   * Resets Level 1 (Training Room) state when Start Game is clicked.
+   * Resets the currently active level (Level 1 or Level 2) when Start Game is clicked.
    *
    * @param {HTMLElement | null} statusElement
    */
   function handleStartClick(statusElement) {
-    levelCompleted = false;
-
-    const playerCfg = gameConfig.player || {};
-    const spawn = activeLevel.spawn || playerCfg.defaultSpawn || { x: 176, y: 250 };
-
-    if (player) {
-      player.init(spawn, global);
-    }
-    if (doorManager) {
-      doorManager.loadFromLevel(activeLevel);
-    }
-    if (rhythmManager) {
-      rhythmManager.loadFromLevel(activeLevel, 0);
-    }
+    loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusElement);
 
     const levelLabel = "Level " + (activeLevel.id || 1) + ": " + (activeLevel.name || "Training Room");
     const message = levelLabel + " ready! Enter the sequence and reach the exit.";
@@ -499,13 +510,18 @@
   }
 
   /**
-   * Displays the active Level 1 name and beginner instructions in the UI banner.
+   * Displays the active level number, name, and instructions in the HUD & banner.
    *
    * @param {object} level
    */
   function updateLevelBanner(level) {
+    const hudLevelEl = document.getElementById("hud-level");
     const titleEl = document.getElementById("level-title");
     const descEl = document.getElementById("level-description");
+
+    if (hudLevelEl) {
+      hudLevelEl.textContent = String(level.id || 1);
+    }
 
     if (titleEl) {
       titleEl.textContent = "Level " + (level.id || 1) + " — " + (level.name || "Training Room");
@@ -519,7 +535,7 @@
   }
 
   /**
-   * Checks whether the player has reached an unlocked exit door to complete Level 1.
+   * Checks whether the player has reached an unlocked exit door to complete the active level.
    *
    * @param {HTMLElement | null} statusMessageEl
    */
@@ -544,7 +560,9 @@
     }
 
     levelCompleted = true;
-    const completionMessage = "Level 1 Complete! Training Room cleared!";
+    const levelId = activeLevel.id || 1;
+    const levelName = activeLevel.name || "Training Room";
+    const completionMessage = "Level " + levelId + " Complete! " + levelName + " cleared!";
 
     if (statusMessageEl) {
       statusMessageEl.textContent = completionMessage;
@@ -552,14 +570,14 @@
 
     const sequenceFeedbackEl = document.getElementById("sequence-feedback");
     if (sequenceFeedbackEl) {
-      sequenceFeedbackEl.textContent = "Training Room complete! You reached the unlocked exit.";
+      sequenceFeedbackEl.textContent = levelName + " complete! You reached the unlocked exit.";
     }
 
     console.log("[Dance Escape]", completionMessage);
   }
 
   /**
-   * Draws a clean Level 1 completion overlay banner inside the dance room canvas.
+   * Draws a clean completion overlay banner inside the dance room canvas.
    *
    * @param {CanvasRenderingContext2D} ctx
    */
@@ -568,10 +586,12 @@
       return;
     }
 
-    const boxW = 460;
+    const boxW = 480;
     const boxH = 110;
     const boxX = (CANVAS_WIDTH - boxW) / 2;
     const boxY = (CANVAS_HEIGHT - boxH) / 2;
+    const levelId = activeLevel.id || 1;
+    const levelName = activeLevel.name || "Training Room";
 
     ctx.save();
 
@@ -586,13 +606,29 @@
     ctx.font = "bold 24px system-ui, -apple-system, Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("LEVEL 1 COMPLETE!", CANVAS_WIDTH / 2, boxY + 40);
+    ctx.fillText("LEVEL " + levelId + " COMPLETE!", CANVAS_WIDTH / 2, boxY + 40);
 
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "600 14px system-ui, -apple-system, Segoe UI, sans-serif";
-    ctx.fillText("Training Room Cleared — Press Start Game to Replay", CANVAS_WIDTH / 2, boxY + 76);
+    ctx.fillText(levelName + " Cleared — Press Start Game to Replay", CANVAS_WIDTH / 2, boxY + 76);
 
     ctx.restore();
+  }
+
+  /**
+   * Initializes level obstacles / moving blockers manager.
+   *
+   * @returns {ObstacleManager | null}
+   */
+  function initObstacles() {
+    if (typeof global.ObstacleManager !== "function") {
+      console.error("[Dance Escape] ObstacleManager class not found.");
+      return null;
+    }
+
+    const manager = new global.ObstacleManager();
+    manager.loadFromLevel(activeLevel, ROOM_BOUNDS);
+    return manager;
   }
 
   /**
@@ -606,9 +642,8 @@
       return null;
     }
 
-    const firstLevel = levelConfigs[0] || {};
     const manager = new global.DoorManager();
-    manager.loadFromLevel(firstLevel);
+    manager.loadFromLevel(activeLevel);
     return manager;
   }
 
@@ -661,7 +696,6 @@
       gameConfig.controls && gameConfig.controls.dance
         ? gameConfig.controls.dance
         : undefined;
-    const firstLevel = levelConfigs[0] || {};
     const sequenceFeedbackEl = document.getElementById("sequence-feedback");
 
     const manager = new global.RhythmManager({
@@ -680,9 +714,54 @@
       },
     });
 
-    manager.loadFromLevel(firstLevel, 0);
+    manager.loadFromLevel(activeLevel, 0);
     manager.bindControls(global);
     return manager;
+  }
+
+  /**
+   * Loads an implemented level (Level 1 or Level 2) across all active subsystems.
+   *
+   * @param {number} levelId
+   * @param {HTMLElement | null} [statusMessageEl]
+   * @returns {boolean}
+   */
+  function loadLevel(levelId, statusMessageEl) {
+    const level = getLevelById(levelId);
+    if (!level) {
+      console.warn("[Dance Escape] Level not implemented in Phase 12:", levelId);
+      return false;
+    }
+
+    activeLevel = level;
+    levelCompleted = false;
+
+    const statusEl = statusMessageEl || document.getElementById("status-message");
+    const playerCfg = gameConfig.player || {};
+    const spawn = activeLevel.spawn || playerCfg.defaultSpawn || { x: 176, y: 250 };
+
+    updateLevelBanner(activeLevel);
+
+    if (player) {
+      player.init(spawn, global);
+    }
+    if (doorManager) {
+      doorManager.loadFromLevel(activeLevel);
+    }
+    if (obstacleManager) {
+      obstacleManager.loadFromLevel(activeLevel, ROOM_BOUNDS);
+    }
+    if (rhythmManager) {
+      rhythmManager.loadFromLevel(activeLevel, 0);
+    }
+
+    if (statusEl) {
+      statusEl.textContent =
+        "Level " + activeLevel.id + ": " + activeLevel.name +
+        " — Complete the sequence and reach the exit.";
+    }
+
+    return true;
   }
 
   /**
@@ -702,6 +781,10 @@
 
     if (doorManager) {
       doorManager.draw(ctx);
+    }
+
+    if (obstacleManager) {
+      obstacleManager.draw(ctx);
     }
 
     if (player) {
@@ -740,8 +823,19 @@
       lastTimestamp = now;
       const deltaTime = Math.min(Math.max(rawDelta, 0), 0.05);
 
+      if (obstacleManager) {
+        obstacleManager.update(deltaTime);
+      }
+
       if (player) {
-        player.update(deltaTime, ROOM_BOUNDS, { colliders: wallColliders });
+        const blockerColliders = obstacleManager ? obstacleManager.getColliders() : [];
+        const solidColliders = wallColliders.concat(blockerColliders);
+        player.update(deltaTime, ROOM_BOUNDS, { colliders: solidColliders });
+
+        if (obstacleManager) {
+          obstacleManager.resolvePlayerOverlap(player, ROOM_BOUNDS);
+        }
+
         checkLevelCompletion(statusMessageEl);
       }
 
@@ -767,17 +861,13 @@
       });
     }
 
-    updateLevelBanner(activeLevel);
     wallColliders = initCollisions();
     player = initPlayer();
     doorManager = initDoors();
+    obstacleManager = initObstacles();
     rhythmManager = initRhythm(statusMessage);
 
-    if (statusMessage) {
-      statusMessage.textContent =
-        "Level " + (activeLevel.id || 1) + ": " + (activeLevel.name || "Training Room") +
-        " — Complete the sequence and reach the exit.";
-    }
+    loadLevel(DEFAULT_LEVEL_ID, statusMessage);
 
     const canvasSetup = initCanvas();
     if (canvasSetup) {
@@ -785,21 +875,27 @@
       startRenderLoop(canvasSetup.ctx, statusMessage);
     }
 
+    global.DanceEscape = {
+      loadLevel: function (levelId) {
+        return loadLevel(levelId, statusMessage);
+      },
+      getActiveLevel: function () {
+        return activeLevel;
+      },
+    };
+
     const plannedLevels =
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 11 initialized. Level:",
-      (activeLevel.id || 1) + " (" + (activeLevel.name || "Training Room") + ")",
-      "| Levels loaded:",
+      "[Dance Escape] Phase 12 initialized. Level:",
+      activeLevel.id + " (" + activeLevel.name + ")",
+      "| Levels configured:",
       levelConfigs.length + "/" + plannedLevels,
-      player ? "| Player spawn: (" + player.x + ", " + player.y + ")" : "",
-      rhythmManager
-        ? "| Sequence: " + rhythmManager.sequenceLabel + " (" + rhythmManager.sequence.length + " steps)"
-        : "",
-      doorManager ? "| Doors: " + doorManager.getDoors().length + " (locked)" : "",
-      "| Wall colliders:",
-      wallColliders.length
+      "| Blockers:",
+      obstacleManager ? obstacleManager.blockers.length : 0,
+      "| Sequence:",
+      rhythmManager ? rhythmManager.sequenceLabel + " (" + rhythmManager.sequence.length + " steps)" : "none"
     );
   }
 
