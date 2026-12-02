@@ -45,18 +45,23 @@
       }
 
       if (!this.ctx) {
-        this.ctx = new AudioCtx();
-        this.masterGain = this.ctx.createGain();
-        this.musicGain = this.ctx.createGain();
-        this.sfxGain = this.ctx.createGain();
+        try {
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.musicGain = this.ctx.createGain();
+          this.sfxGain = this.ctx.createGain();
 
-        this.masterGain.gain.value = this.muted ? 0 : 0.7;
-        this.musicGain.gain.value = 0.22;
-        this.sfxGain.gain.value = 0.55;
+          this.masterGain.gain.value = this.muted ? 0 : 0.7;
+          this.musicGain.gain.value = 0.22;
+          this.sfxGain.gain.value = 0.55;
 
-        this.musicGain.connect(this.masterGain);
-        this.sfxGain.connect(this.masterGain);
-        this.masterGain.connect(this.ctx.destination);
+          this.musicGain.connect(this.masterGain);
+          this.sfxGain.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+        } catch (_err) {
+          this.ctx = null;
+          return false;
+        }
       }
 
       if (this.ctx.state === "suspended" && typeof this.ctx.resume === "function") {
@@ -132,6 +137,11 @@
 
       osc.connect(gain);
       gain.connect(spec.channel === "music" ? this.musicGain : this.sfxGain);
+
+      osc.onended = function () {
+        if (typeof osc.disconnect === "function") osc.disconnect();
+        if (typeof gain.disconnect === "function") gain.disconnect();
+      };
 
       osc.start(now);
       osc.stop(now + duration + 0.02);

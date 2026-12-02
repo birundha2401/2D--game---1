@@ -344,6 +344,9 @@
         targetY += dy * this.speed * deltaTime;
       }
 
+      const prevX = this.x;
+      const prevY = this.y;
+
       if (global.Collision && typeof global.Collision.resolveMovement === "function") {
         const resolved = global.Collision.resolveMovement(
           this.getBounds(),
@@ -358,6 +361,9 @@
         this.y = targetY;
         this.clampToBounds(roomBounds);
       }
+
+      this.isMoving =
+        Math.abs(this.x - prevX) > 0.01 || Math.abs(this.y - prevY) > 0.01;
 
       this.updateAnimation(deltaTime);
     }

@@ -105,6 +105,9 @@
         if (this.onMoveChange) {
           this.onMoveChange(dir, false);
         }
+        if (typeof button.blur === "function") {
+          button.blur();
+        }
       };
 
       if (typeof global.PointerEvent !== "undefined") {
@@ -151,6 +154,9 @@
         }
         if (button.classList) {
           button.classList.remove("is-pressed");
+        }
+        if (typeof button.blur === "function") {
+          button.blur();
         }
       };
 

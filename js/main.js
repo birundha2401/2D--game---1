@@ -51,6 +51,19 @@
   let levelTimeUp = false;
 
   /**
+   * Resolves the active level's layoutVariant (supports room.layoutVariant from LEVEL_CONFIGS).
+   *
+   * @returns {string}
+   */
+  function getActiveLayoutVariant() {
+    return (
+      (activeLevel && activeLevel.room && activeLevel.room.layoutVariant) ||
+      (activeLevel && activeLevel.layoutVariant) ||
+      "training-standard"
+    );
+  }
+
+  /**
    * Looks up an implemented level configuration (Levels 1-5).
    *
    * @param {number} levelId
@@ -89,6 +102,8 @@
   };
 
   let animationFrameId = null;
+  let roomCacheCanvas = null;
+  let roomCacheVariant = null;
 
   /**
    * Starts or restarts the active level into PLAYING state.
@@ -264,7 +279,7 @@
     // Decorative center dance arena emblem (static).
     const centerX = ROOM_BOUNDS.x + ROOM_BOUNDS.width / 2;
     const centerY = ROOM_BOUNDS.y + ROOM_BOUNDS.height / 2;
-    const variant = activeLevel && activeLevel.layoutVariant ? activeLevel.layoutVariant : "training-standard";
+    const variant = getActiveLayoutVariant();
 
     ctx.strokeStyle =
       variant === "grand-finale"
@@ -1271,19 +1286,71 @@
   }
 
   /**
+   * Renders static dance-room layers into an offscreen cache per layoutVariant
+   * to avoid redrawing 200+ static background/tile primitives every frame.
+   *
+   * @returns {HTMLCanvasElement | null}
+   */
+  function getStaticRoomCache() {
+    const variant = getActiveLayoutVariant();
+
+    if (roomCacheCanvas && roomCacheVariant === variant) {
+      return roomCacheCanvas;
+    }
+
+    if (!roomCacheCanvas) {
+      if (typeof document === "undefined" || typeof document.createElement !== "function") {
+        return null;
+      }
+
+      const offscreen = document.createElement("canvas");
+      if (!offscreen || typeof offscreen.getContext !== "function") {
+        return null;
+      }
+
+      offscreen.width = CANVAS_WIDTH;
+      offscreen.height = CANVAS_HEIGHT;
+      roomCacheCanvas = offscreen;
+    }
+
+    const offCtx = roomCacheCanvas.getContext("2d");
+    if (!offCtx) {
+      return null;
+    }
+
+    offCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    drawBackground(offCtx);
+    drawRoomFloor(offCtx);
+    drawFloorTilePattern(offCtx);
+    drawWallSections(offCtx);
+    drawRoomBoundaries(offCtx);
+    drawDecorativeLights(offCtx);
+    drawEntranceAndExitMarkers(offCtx);
+
+    roomCacheVariant = variant;
+    return roomCacheCanvas;
+  }
+
+  /**
    * Renders a complete dance room frame onto the 900x500 canvas.
    *
    * @param {CanvasRenderingContext2D} ctx
    */
   function renderFrame(ctx) {
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    drawBackground(ctx);
-    drawRoomFloor(ctx);
-    drawFloorTilePattern(ctx);
-    drawWallSections(ctx);
-    drawRoomBoundaries(ctx);
-    drawDecorativeLights(ctx);
-    drawEntranceAndExitMarkers(ctx);
+
+    const cachedRoom = getStaticRoomCache();
+    if (cachedRoom) {
+      ctx.drawImage(cachedRoom, 0, 0);
+    } else {
+      drawBackground(ctx);
+      drawRoomFloor(ctx);
+      drawFloorTilePattern(ctx);
+      drawWallSections(ctx);
+      drawRoomBoundaries(ctx);
+      drawDecorativeLights(ctx);
+      drawEntranceAndExitMarkers(ctx);
+    }
 
     if (doorManager) {
       doorManager.draw(ctx);
@@ -1445,7 +1512,7 @@
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 18 initialized. State:",
+      "[Dance Escape] Phase 19 initialized. State:",
       gameStateManager ? gameStateManager.getState() : "MENU",
       "| Active Level:",
       activeLevel.id + " (" + activeLevel.name + ")",
