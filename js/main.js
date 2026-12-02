@@ -23,6 +23,7 @@
 
   let player = null;
   let rhythmManager = null;
+  let doorManager = null;
 
   const COLORS = {
     outerTop: "#070917",
@@ -458,11 +459,62 @@
   }
 
   /**
+   * Initializes level doors in their initial locked state.
+   *
+   * @returns {DoorManager | null}
+   */
+  function initDoors() {
+    if (typeof global.DoorManager !== "function") {
+      console.error("[Dance Escape] DoorManager class not found.");
+      return null;
+    }
+
+    const firstLevel = levelConfigs[0] || {};
+    const manager = new global.DoorManager();
+    manager.loadFromLevel(firstLevel);
+    return manager;
+  }
+
+  /**
+   * Handles door unlocking and status messaging when a dance sequence completes.
+   *
+   * @param {{ sequenceId: string, sequenceLabel: string }} info
+   * @param {HTMLElement | null} statusMessageEl
+   * @param {HTMLElement | null} sequenceFeedbackEl
+   */
+  function handleSequenceComplete(info, statusMessageEl, sequenceFeedbackEl) {
+    if (!doorManager) {
+      return;
+    }
+
+    const unlockedDoors = doorManager.unlockBySequenceId(info.sequenceId);
+    if (unlockedDoors.length === 0) {
+      return;
+    }
+
+    const unlockMessage = "Exit door unlocked!";
+    if (statusMessageEl) {
+      statusMessageEl.textContent = unlockMessage;
+    }
+    if (sequenceFeedbackEl) {
+      sequenceFeedbackEl.textContent = "Sequence Complete! " + unlockMessage;
+    }
+
+    console.log(
+      "[Dance Escape] Door unlocked:",
+      unlockedDoors.map(function (door) {
+        return door.id;
+      }).join(", ")
+    );
+  }
+
+  /**
    * Initializes dance sequence tracking and Arrow Key validation for Level 1.
    *
+   * @param {HTMLElement | null} statusMessageEl
    * @returns {RhythmManager | null}
    */
-  function initRhythm() {
+  function initRhythm(statusMessageEl) {
     if (typeof global.RhythmManager !== "function") {
       console.error("[Dance Escape] RhythmManager class not found.");
       return null;
@@ -473,6 +525,7 @@
         ? gameConfig.controls.dance
         : undefined;
     const firstLevel = levelConfigs[0] || {};
+    const sequenceFeedbackEl = document.getElementById("sequence-feedback");
 
     const manager = new global.RhythmManager({
       controls: danceControls,
@@ -481,9 +534,12 @@
         nameEl: document.getElementById("sequence-name"),
         progressEl: document.getElementById("sequence-progress"),
         stepsEl: document.getElementById("sequence-steps"),
-        feedbackEl: document.getElementById("sequence-feedback"),
+        feedbackEl: sequenceFeedbackEl,
         correctEl: document.getElementById("sequence-correct"),
         incorrectEl: document.getElementById("sequence-incorrect"),
+      },
+      onSequenceComplete: function (info) {
+        handleSequenceComplete(info, statusMessageEl, sequenceFeedbackEl);
       },
     });
 
@@ -506,6 +562,10 @@
     drawRoomBoundaries(ctx);
     drawDecorativeLights(ctx);
     drawEntranceAndExitMarkers(ctx);
+
+    if (doorManager) {
+      doorManager.draw(ctx);
+    }
 
     if (player) {
       player.draw(ctx);
@@ -567,7 +627,8 @@
     }
 
     player = initPlayer();
-    rhythmManager = initRhythm();
+    doorManager = initDoors();
+    rhythmManager = initRhythm(statusMessage);
 
     const canvasSetup = initCanvas();
     if (canvasSetup) {
@@ -579,14 +640,15 @@
       (gameConfig.settings && gameConfig.settings.plannedLevelCount) || levelConfigs.length;
 
     console.log(
-      "[Dance Escape] Phase 8 initialized. Title:",
+      "[Dance Escape] Phase 9 initialized. Title:",
       gameConfig.title || "Dance Escape",
       "| Levels loaded:",
       levelConfigs.length + "/" + plannedLevels,
       player ? "| Player spawn: (" + player.x + ", " + player.y + ")" : "",
       rhythmManager
         ? "| Sequence: " + rhythmManager.sequenceLabel + " (" + rhythmManager.sequence.length + " steps)"
-        : ""
+        : "",
+      doorManager ? "| Doors: " + doorManager.getDoors().length + " (locked)" : ""
     );
   }
 

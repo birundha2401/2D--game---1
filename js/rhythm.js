@@ -36,6 +36,8 @@
     constructor(options = {}) {
       this.controls = Object.assign({}, DEFAULT_DANCE_CONTROLS, options.controls || {});
       this.elements = options.elements || {};
+      this.onSequenceComplete =
+        typeof options.onSequenceComplete === "function" ? options.onSequenceComplete : null;
 
       this.sequenceId = "";
       this.sequenceLabel = "Dance Sequence";
@@ -212,6 +214,14 @@
 
         this.triggerFlash("correct");
         this.renderUI();
+
+        if (this.isComplete && this.onSequenceComplete) {
+          this.onSequenceComplete({
+            sequenceId: this.sequenceId,
+            sequenceLabel: this.sequenceLabel,
+          });
+        }
+
         return { valid: true, complete: this.isComplete, expected };
       }
 
