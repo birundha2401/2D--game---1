@@ -11,25 +11,62 @@
   <main id="game-container" class="game-container">
     <header class="game-header">
       <h1 class="game-title">DANCE ESCAPE</h1>
+      <div class="game-controls">
+        <button id="start-button" class="start-button" type="button">
+          Start Game
+        </button>
+        <p id="status-message" class="status-message" role="status" aria-live="polite">
+          Press Start Game to begin.
+        </p>
+      </div>
     </header>
 
-    <section
-      id="game-placeholder"
-      class="game-placeholder"
-      aria-label="Game stage placeholder"
-    >
-      <p class="placeholder-label">Game Stage Area</p>
-      <p id="status-message" class="status-message" role="status" aria-live="polite">
-        Press Start Game to begin.
-      </p>
-    </section>
+    <section class="game-stage" aria-label="Main game stage">
+      <div class="hud-bar" aria-label="Game status HUD">
+        <div class="hud-panel">
+          <span class="hud-label">LEVEL :</span>
+          <span class="hud-value">1</span>
+        </div>
+        <div class="hud-panel">
+          <span class="hud-label">SCORE :</span>
+          <span class="hud-value">0</span>
+        </div>
+        <div class="hud-panel">
+          <span class="hud-label">TIMER :</span>
+          <span class="hud-value">--:--</span>
+        </div>
+      </div>
 
-    <div class="game-controls">
-      <button id="start-button" class="start-button" type="button">
-        Start Game
-      </button>
-    </div>
+      <div
+        id="play-area"
+        class="play-area"
+        aria-label="Central play area reserved for future gameplay"
+      ></div>
+
+      <footer class="instruction-bar" aria-label="Controls guide">
+        <div class="instruction-item">
+          <span class="instruction-label">Movement:</span>
+          <span class="instruction-keys">
+            <kbd>W</kbd>
+            <kbd>A</kbd>
+            <kbd>S</kbd>
+            <kbd>D</kbd>
+          </span>
+        </div>
+        <div class="instruction-item">
+          <span class="instruction-label">Dance Inputs:</span>
+          <span class="instruction-keys">
+            <kbd>Arrow Keys</kbd>
+          </span>
+        </div>
+        <div class="instruction-item">
+          <span class="instruction-label">Restart:</span>
+          <span class="instruction-keys">
+            <kbd>R</kbd>
+          </span>
+        </div>
+      </footer>
+    </section>
   </main>
 </body>
 </html>
-
