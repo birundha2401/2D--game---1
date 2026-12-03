@@ -4,7 +4,7 @@
 
 ## Features
 
-- **Home Screen & Automatic Campaign Flow**: Starts on the **DANCE ESCAPE** Home Screen (`MENU`) and automatically progresses sequentially through **Stage 1 -> Stage 2 -> Stage 3 -> Stage 4 -> Stage 5 -> Grand Final Victory**, with a **Home** button returning to Stage 1 (`START GAME`). Manual level skipping has been removed.
+- **Home Screen & Sequential 5-Stage Progression**: Starts on the **DANCE ESCAPE** Home Screen (`MENU`) with non-clickable Level 1–5 overview cards and progresses sequentially **Stage 1 → Stage 2 → Stage 3 → Stage 4 → Stage 5 → Grand Final Victory** when you click **Next Level** on each stage clear screen (pausing gameplay, timers, and obstacles while on completion screens). Grand Victory offers **Home** and **Play Again**. Manual level skipping has been removed.
 - **5 Escalating Stages**:
   1. **Stage 1 — Training Room (`Easy`)**: 4-step sequence (`Warm-Up Step`), no blockers, untimed tutorial. Wrong dance steps step back 1 position (`-5 pts`).
   2. **Stage 2 — Moving Blockers (`Normal`)**: 7-step sequence (`Side-Step Groove`) with 2 brisk vertical patrol blockers and wrong-step sequence resets (`-5 pts`).

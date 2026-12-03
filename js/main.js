@@ -50,17 +50,6 @@
   let levelCompleted = false;
   let levelTimeUp = false;
   let levelStartScore = 0;
-  let autoAdvanceTimerId = null;
-
-  /**
-   * Cancels any scheduled automatic advancement to the next level.
-   */
-  function clearAutoAdvanceTimer() {
-    if (autoAdvanceTimerId !== null) {
-      clearTimeout(autoAdvanceTimerId);
-      autoAdvanceTimerId = null;
-    }
-  }
 
   /**
    * Resolves the active level's layoutVariant (supports room.layoutVariant from LEVEL_CONFIGS).
@@ -763,9 +752,6 @@
         victoryTitleText: isFinalVictory
           ? "Grand Victory! All 5 Stages Cleared!"
           : "Stage " + levelId + " Complete!",
-        victoryAutoHintText: isFinalVictory
-          ? ""
-          : "Advancing automatically to Stage " + nextLevelId + "...",
         victorySummaryText: summaryText,
       });
     }
@@ -774,19 +760,6 @@
       audioManager.playVictory();
     }
 
-    clearAutoAdvanceTimer();
-    if (!isFinalVictory && nextLevelId) {
-      autoAdvanceTimerId = setTimeout(function () {
-        autoAdvanceTimerId = null;
-        if (gameStateManager && !gameStateManager.isWon()) {
-          return;
-        }
-        loadLevel(nextLevelId, statusMessageEl, {
-          nextState: global.GAME_STATES ? global.GAME_STATES.PLAYING : "PLAYING",
-          preserveScore: true,
-        });
-      }, 1800);
-    }
     if (effectsManager) {
       effectsManager.triggerLevelComplete(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
     }
@@ -990,9 +963,9 @@
         gameOverScreen: document.getElementById("gameover-screen"),
         victoryCard: document.getElementById("victory-card"),
         victoryEyebrow: document.getElementById("victory-eyebrow"),
-        victoryAutoHint: document.getElementById("victory-auto-hint"),
         victoryNextBtn: document.getElementById("victory-next-button"),
         victoryRestartBtn: document.getElementById("victory-restart-button"),
+        victoryPlayAgainBtn: document.getElementById("victory-playagain-button"),
         victoryTitle: document.getElementById("victory-title"),
         victorySummary: document.getElementById("victory-summary"),
         gameOverTitle: document.getElementById("gameover-title"),
@@ -1008,6 +981,7 @@
     const victoryNextBtn = document.getElementById("victory-next-button");
     const victoryRestartBtn = document.getElementById("victory-restart-button");
     const victoryMenuBtn = document.getElementById("victory-menu-button");
+    const victoryPlayAgainBtn = document.getElementById("victory-playagain-button");
     const gameOverRestartBtn = document.getElementById("gameover-restart-button");
     const gameOverMenuBtn = document.getElementById("gameover-menu-button");
 
@@ -1025,7 +999,6 @@
     };
 
     const startNewGameFromStageOne = function () {
-      clearAutoAdvanceTimer();
       loadLevel(DEFAULT_LEVEL_ID, statusMessageEl, {
         nextState: global.GAME_STATES.PLAYING,
         initialScore: 0,
@@ -1033,7 +1006,6 @@
     };
 
     const restartActiveLevel = function () {
-      clearAutoAdvanceTimer();
       loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusMessageEl, {
         nextState: global.GAME_STATES.PLAYING,
         initialScore: levelStartScore,
@@ -1041,12 +1013,12 @@
     };
 
     bindAction(playBtn, startNewGameFromStageOne);
+    bindAction(victoryPlayAgainBtn, startNewGameFromStageOne);
     bindAction(restartStageBtn, restartActiveLevel);
     bindAction(victoryRestartBtn, restartActiveLevel);
     bindAction(gameOverRestartBtn, restartActiveLevel);
 
     bindAction(victoryNextBtn, function () {
-      clearAutoAdvanceTimer();
       const nextId = (activeLevel.id || 1) + 1;
       if (getLevelById(nextId)) {
         loadLevel(nextId, statusMessageEl, {
@@ -1057,7 +1029,6 @@
     });
 
     const goToMenu = function () {
-      clearAutoAdvanceTimer();
       loadLevel(DEFAULT_LEVEL_ID, statusMessageEl, {
         nextState: global.GAME_STATES.MENU,
         initialScore: 0,
@@ -1310,7 +1281,7 @@
   }
 
   /**
-   * Loads a stage (Levels 1-5) for automatic progression or reset.
+   * Loads a stage (Levels 1-5) on user action (Start Game, Next Level, Restart, or Home).
    *
    * @param {number} levelId
    * @param {HTMLElement | null} [statusMessageEl]
@@ -1318,8 +1289,6 @@
    * @returns {boolean}
    */
   function loadLevel(levelId, statusMessageEl, options = {}) {
-    clearAutoAdvanceTimer();
-
     const level = getLevelById(levelId);
     if (!level) {
       console.warn("[Dance Escape] Level not found:", levelId);

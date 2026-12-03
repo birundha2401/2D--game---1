@@ -143,9 +143,9 @@
         gameOverScreen,
         victoryCard,
         victoryEyebrow,
-        victoryAutoHint,
         victoryNextBtn,
         victoryRestartBtn,
+        victoryPlayAgainBtn,
         victoryTitle,
         victorySummary,
         gameOverTitle,
@@ -175,14 +175,6 @@
         victoryEyebrow.textContent = details.victoryEyebrowText;
       }
 
-      if (victoryAutoHint) {
-        const showAutoHint = this.currentState === GAME_STATES.WON && Boolean(details.hasNextLevel);
-        victoryAutoHint.hidden = !showAutoHint;
-        if (details.victoryAutoHintText) {
-          victoryAutoHint.textContent = details.victoryAutoHintText;
-        }
-      }
-
       if (victoryNextBtn) {
         const showNext = this.currentState === GAME_STATES.WON && Boolean(details.hasNextLevel);
         victoryNextBtn.hidden = !showNext;
@@ -196,6 +188,14 @@
         victoryRestartBtn.hidden = !showRestart;
         if (victoryRestartBtn.classList) {
           victoryRestartBtn.classList.toggle("is-hidden", !showRestart);
+        }
+      }
+
+      if (victoryPlayAgainBtn) {
+        const showPlayAgain = this.currentState === GAME_STATES.WON && isFinalVictory;
+        victoryPlayAgainBtn.hidden = !showPlayAgain;
+        if (victoryPlayAgainBtn.classList) {
+          victoryPlayAgainBtn.classList.toggle("is-hidden", !showPlayAgain);
         }
       }
 
