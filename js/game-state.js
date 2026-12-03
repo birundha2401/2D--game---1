@@ -130,40 +130,45 @@
     }
 
     /**
-     * Updates visibility, labels, and button states for Menu, Victory, and Game Over screens.
+     * Updates visibility, labels, and button states across mutually exclusive screens:
+     * Home Screen (MENU), Gameplay Screen (PLAYING), Victory / Final Victory (WON), and Game Over (LOST).
      *
      * @param {object} [details]
      */
     syncOverlays(details = {}) {
       const {
-        menuOverlay,
-        victoryOverlay,
+        homeScreen,
+        gameplayScreen,
+        victoryScreen,
+        gameOverScreen,
         victoryCard,
         victoryEyebrow,
         victoryAutoHint,
         victoryNextBtn,
-        gameOverOverlay,
-        menuLevelInfo,
+        victoryRestartBtn,
         victoryTitle,
         victorySummary,
         gameOverTitle,
         gameOverSummary,
       } = this.elements;
 
-      if (menuOverlay && menuOverlay.classList) {
-        menuOverlay.classList.toggle("is-active", this.currentState === GAME_STATES.MENU);
-      }
+      const setScreenActive = (el, active) => {
+        if (!el) return;
+        el.hidden = !active;
+        if (el.classList) {
+          el.classList.toggle("is-active", active);
+        }
+      };
 
-      if (victoryOverlay && victoryOverlay.classList) {
-        victoryOverlay.classList.toggle("is-active", this.currentState === GAME_STATES.WON);
-      }
+      setScreenActive(homeScreen, this.currentState === GAME_STATES.MENU);
+      setScreenActive(gameplayScreen, this.currentState === GAME_STATES.PLAYING);
+      setScreenActive(victoryScreen, this.currentState === GAME_STATES.WON);
+      setScreenActive(gameOverScreen, this.currentState === GAME_STATES.LOST);
 
-      if (gameOverOverlay && gameOverOverlay.classList) {
-        gameOverOverlay.classList.toggle("is-active", this.currentState === GAME_STATES.LOST);
-      }
+      const isFinalVictory = Boolean(details.isFinalVictory);
 
       if (victoryCard && victoryCard.classList) {
-        victoryCard.classList.toggle("is-final-victory", Boolean(details.isFinalVictory));
+        victoryCard.classList.toggle("is-final-victory", isFinalVictory);
       }
 
       if (victoryEyebrow && details.victoryEyebrowText) {
@@ -171,7 +176,7 @@
       }
 
       if (victoryAutoHint) {
-        const showAutoHint = Boolean(details.hasNextLevel);
+        const showAutoHint = this.currentState === GAME_STATES.WON && Boolean(details.hasNextLevel);
         victoryAutoHint.hidden = !showAutoHint;
         if (details.victoryAutoHintText) {
           victoryAutoHint.textContent = details.victoryAutoHintText;
@@ -179,31 +184,41 @@
       }
 
       if (victoryNextBtn) {
-        const showNext = Boolean(details.hasNextLevel);
+        const showNext = this.currentState === GAME_STATES.WON && Boolean(details.hasNextLevel);
         victoryNextBtn.hidden = !showNext;
         if (victoryNextBtn.classList) {
           victoryNextBtn.classList.toggle("is-hidden", !showNext);
         }
       }
 
-      if (menuLevelInfo && details.menuInfoText) {
-        menuLevelInfo.textContent = details.menuInfoText;
+      if (victoryRestartBtn) {
+        const showRestart = this.currentState === GAME_STATES.WON && !isFinalVictory;
+        victoryRestartBtn.hidden = !showRestart;
+        if (victoryRestartBtn.classList) {
+          victoryRestartBtn.classList.toggle("is-hidden", !showRestart);
+        }
       }
 
-      if (victoryTitle && details.victoryTitleText) {
-        victoryTitle.textContent = details.victoryTitleText;
+      if (victoryTitle) {
+        victoryTitle.textContent =
+          details.victoryTitleText ||
+          (this.currentState === GAME_STATES.WON ? "Level Complete!" : "");
       }
 
-      if (victorySummary && details.victorySummaryText) {
-        victorySummary.textContent = details.victorySummaryText;
+      if (victorySummary) {
+        victorySummary.textContent =
+          details.victorySummaryText || "";
       }
 
-      if (gameOverTitle && details.gameOverTitleText) {
-        gameOverTitle.textContent = details.gameOverTitleText;
+      if (gameOverTitle) {
+        gameOverTitle.textContent =
+          details.gameOverTitleText ||
+          (this.currentState === GAME_STATES.LOST ? "Game Over" : "");
       }
 
-      if (gameOverSummary && details.gameOverSummaryText) {
-        gameOverSummary.textContent = details.gameOverSummaryText;
+      if (gameOverSummary) {
+        gameOverSummary.textContent =
+          details.gameOverSummaryText || "";
       }
     }
   }

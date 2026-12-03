@@ -118,31 +118,74 @@
   let roomCacheVariant = null;
 
   /**
-   * Starts Level 1 from the Home/Final Victory screen, or restarts the active stage.
-   *
-   * @param {HTMLElement | null} statusElement
+   * Renders non-clickable informational cards for Levels 1-5 on the Home Screen.
    */
-  function handleStartClick(statusElement) {
-    clearAutoAdvanceTimer();
-    const isMenu = gameStateManager && gameStateManager.isMenu();
-    const isFinalWon =
-      gameStateManager &&
-      gameStateManager.isWon() &&
-      activeLevel &&
-      activeLevel.id >= IMPLEMENTED_LEVEL_IDS.length;
-
-    if (isMenu || isFinalWon) {
-      loadLevel(DEFAULT_LEVEL_ID, statusElement, {
-        nextState: global.GAME_STATES ? global.GAME_STATES.PLAYING : "PLAYING",
-        initialScore: 0,
-      });
+  function initHomeLevelCards() {
+    const container = document.getElementById("home-level-cards");
+    if (!container || typeof document.createElement !== "function") {
       return;
     }
 
-    loadLevel(activeLevel.id || DEFAULT_LEVEL_ID, statusElement, {
-      nextState: global.GAME_STATES ? global.GAME_STATES.PLAYING : "PLAYING",
-      initialScore: levelStartScore,
+    container.innerHTML = "";
+    const sortedLevels = levelConfigs.slice().sort(function (a, b) {
+      return (a.id || 0) - (b.id || 0);
     });
+
+    for (let i = 0; i < sortedLevels.length; i += 1) {
+      const level = sortedLevels[i];
+      const card = document.createElement("article");
+      card.className = "level-info-card";
+      card.setAttribute("data-level-id", String(level.id));
+
+      const topRow = document.createElement("div");
+      topRow.className = "level-info-top";
+
+      const badge = document.createElement("span");
+      badge.className = "level-info-badge";
+      badge.textContent = "Level " + level.id;
+
+      const diff = document.createElement("span");
+      diff.className =
+        "level-info-difficulty diff-" + String(level.difficulty || "Easy").toLowerCase();
+      diff.textContent = level.difficulty || "Easy";
+
+      topRow.appendChild(badge);
+      topRow.appendChild(diff);
+
+      const title = document.createElement("h3");
+      title.className = "level-info-title";
+      title.textContent = level.name || "Stage " + level.id;
+
+      const summary = document.createElement("p");
+      summary.className = "level-info-desc";
+      const seqCount = Array.isArray(level.danceSequences) ? level.danceSequences.length : 1;
+      const blockerCount =
+        level.obstacles && Array.isArray(level.obstacles.blockers)
+          ? level.obstacles.blockers.length
+          : 0;
+      const platformCount =
+        level.obstacles && Array.isArray(level.obstacles.platforms)
+          ? level.obstacles.platforms.length
+          : 0;
+      const timerText =
+        level.timeLimit && level.timeLimit.enabled && level.timeLimit.seconds
+          ? level.timeLimit.seconds + "s timer"
+          : "Untimed";
+      const parts = [
+        seqCount + (seqCount === 1 ? " sequence" : " sequences"),
+        blockerCount > 0 ? blockerCount + (blockerCount === 1 ? " blocker" : " blockers") : "Clear floor",
+      ];
+      if (platformCount > 0) {
+        parts.push(platformCount + " moving platforms");
+      }
+      parts.push(timerText);
+      summary.textContent = parts.join(" • ");
+
+      card.appendChild(topRow);
+      card.appendChild(title);
+      card.appendChild(summary);
+      container.appendChild(card);
+    }
   }
 
   /**
@@ -941,14 +984,15 @@
       initialState: global.GAME_STATES.MENU,
       totalLevels: plannedCount,
       elements: {
-        menuOverlay: document.getElementById("menu-overlay"),
-        victoryOverlay: document.getElementById("victory-overlay"),
+        homeScreen: document.getElementById("home-screen"),
+        gameplayScreen: document.getElementById("gameplay-screen"),
+        victoryScreen: document.getElementById("victory-screen"),
+        gameOverScreen: document.getElementById("gameover-screen"),
         victoryCard: document.getElementById("victory-card"),
         victoryEyebrow: document.getElementById("victory-eyebrow"),
         victoryAutoHint: document.getElementById("victory-auto-hint"),
         victoryNextBtn: document.getElementById("victory-next-button"),
-        gameOverOverlay: document.getElementById("gameover-overlay"),
-        menuLevelInfo: document.getElementById("menu-level-info"),
+        victoryRestartBtn: document.getElementById("victory-restart-button"),
         victoryTitle: document.getElementById("victory-title"),
         victorySummary: document.getElementById("victory-summary"),
         gameOverTitle: document.getElementById("gameover-title"),
@@ -960,6 +1004,7 @@
     });
 
     const playBtn = document.getElementById("play-button");
+    const restartStageBtn = document.getElementById("restart-stage-button");
     const victoryNextBtn = document.getElementById("victory-next-button");
     const victoryRestartBtn = document.getElementById("victory-restart-button");
     const victoryMenuBtn = document.getElementById("victory-menu-button");
@@ -996,6 +1041,7 @@
     };
 
     bindAction(playBtn, startNewGameFromStageOne);
+    bindAction(restartStageBtn, restartActiveLevel);
     bindAction(victoryRestartBtn, restartActiveLevel);
     bindAction(gameOverRestartBtn, restartActiveLevel);
 
@@ -1029,7 +1075,13 @@
           return;
         }
         const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
-        if ((event.code === restartCode || key === "r") && !manager.isMenu()) {
+        const isFinalVictoryScreen =
+          manager.isWon() && activeLevel && activeLevel.id >= IMPLEMENTED_LEVEL_IDS.length;
+        if (
+          (event.code === restartCode || key === "r") &&
+          !manager.isMenu() &&
+          !isFinalVictoryScreen
+        ) {
           if (typeof event.preventDefault === "function") {
             event.preventDefault();
           }
@@ -1288,7 +1340,7 @@
     levelCompleted = false;
     levelTimeUp = false;
 
-    const statusEl = statusMessageEl || document.getElementById("status-message");
+    const statusEl = null;
     const playerCfg = gameConfig.player || {};
     const spawn = activeLevel.spawn || playerCfg.defaultSpawn || { x: 176, y: 250 };
 
@@ -1503,23 +1555,52 @@
   }
 
   /**
+   * Synchronizes visual press glow on WASD & Dance keycaps when using keyboard controls.
+   */
+  function bindKeyboardKeycapFeedback() {
+    if (typeof global.addEventListener !== "function") {
+      return;
+    }
+
+    const moveKeyToDir = { KeyW: "up", w: "up", KeyS: "down", s: "down", KeyA: "left", a: "left", KeyD: "right", d: "right" };
+    const danceKeyToDir = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+
+    global.addEventListener("keydown", function (event) {
+      if (!event || (gameStateManager && !gameStateManager.isPlaying())) {
+        return;
+      }
+      const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
+      const moveDir = moveKeyToDir[event.code] || moveKeyToDir[key];
+      if (moveDir && touchControlsManager && typeof touchControlsManager.setVisualPressed === "function") {
+        touchControlsManager.setVisualPressed("move", moveDir, true);
+      }
+      const danceDir = danceKeyToDir[event.code] || danceKeyToDir[event.key];
+      if (danceDir && touchControlsManager && typeof touchControlsManager.setVisualPressed === "function") {
+        touchControlsManager.setVisualPressed("dance", danceDir, true);
+      }
+    });
+
+    global.addEventListener("keyup", function (event) {
+      if (!event) return;
+      const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
+      const moveDir = moveKeyToDir[event.code] || moveKeyToDir[key];
+      if (moveDir && touchControlsManager && typeof touchControlsManager.setVisualPressed === "function") {
+        touchControlsManager.setVisualPressed("move", moveDir, false);
+      }
+      const danceDir = danceKeyToDir[event.code] || danceKeyToDir[event.key];
+      if (danceDir && touchControlsManager && typeof touchControlsManager.setVisualPressed === "function") {
+        touchControlsManager.setVisualPressed("dance", danceDir, false);
+      }
+    });
+  }
+
+  /**
    * Main application entry point.
    */
   function init() {
-    const startButton = document.getElementById("start-button");
-    const statusMessage = document.getElementById("status-message");
+    const statusMessage = null;
 
-    if (!startButton) {
-      console.warn("[Dance Escape] Start button element not found.");
-    } else {
-      startButton.addEventListener("click", function () {
-        handleStartClick(statusMessage);
-        if (typeof startButton.blur === "function") {
-          startButton.blur();
-        }
-      });
-    }
-
+    initHomeLevelCards();
     wallColliders = initCollisions();
     audioManager = initAudio();
     effectsManager = initEffects();
@@ -1530,6 +1611,7 @@
     rhythmManager = initRhythm(statusMessage);
     gameStateManager = initGameState(statusMessage);
     touchControlsManager = initTouchControls();
+    bindKeyboardKeycapFeedback();
 
     loadLevel(DEFAULT_LEVEL_ID, statusMessage, {
       nextState: global.GAME_STATES ? global.GAME_STATES.MENU : "MENU",

@@ -33,12 +33,18 @@
       }
 
       const moveButtons = this.container.querySelectorAll("[data-move-dir]");
+      this._moveMap = {};
       for (let i = 0; i < moveButtons.length; i += 1) {
+        const dir = moveButtons[i].getAttribute("data-move-dir");
+        if (dir) this._moveMap[dir] = moveButtons[i];
         this.bindMoveButton(moveButtons[i]);
       }
 
       const danceButtons = this.container.querySelectorAll("[data-dance-dir]");
+      this._danceMap = {};
       for (let i = 0; i < danceButtons.length; i += 1) {
+        const dir = danceButtons[i].getAttribute("data-dance-dir");
+        if (dir) this._danceMap[dir] = danceButtons[i];
         this.bindDanceButton(danceButtons[i]);
       }
 
@@ -49,6 +55,22 @@
       if (typeof global.addEventListener === "function") {
         global.addEventListener("blur", this._boundReleaseAll);
       }
+    }
+
+    /**
+     * Highlights a visual WASD or Dance keycap briefly or continuously for keyboard feedback.
+     *
+     * @param {"move" | "dance"} group
+     * @param {string} direction
+     * @param {boolean} pressed
+     */
+    setVisualPressed(group, direction, pressed) {
+      const map = group === "dance" ? this._danceMap : this._moveMap;
+      const btn = map && map[direction];
+      if (!btn || !btn.classList) {
+        return;
+      }
+      btn.classList.toggle("is-pressed", Boolean(pressed));
     }
 
     /**
@@ -65,6 +87,16 @@
         }
       });
       this.activeMoveButtons.clear();
+
+      [this._moveMap, this._danceMap].forEach((map) => {
+        if (!map) return;
+        Object.keys(map).forEach((key) => {
+          const btn = map[key];
+          if (btn && btn.classList) {
+            btn.classList.remove("is-pressed");
+          }
+        });
+      });
     }
 
     /**

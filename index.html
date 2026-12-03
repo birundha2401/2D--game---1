@@ -21,75 +21,97 @@
 </head>
 <body>
   <main id="game-container" class="game-container">
-    <header class="game-header">
-      <h1 class="game-title">DANCE ESCAPE</h1>
-      <div class="game-controls">
-        <button id="start-button" class="start-button" type="button">
-          Start Game
+    <!-- Persistent Slim Audio Bar (No duplicate title or start button) -->
+    <div class="top-utility-bar" aria-label="Audio controls">
+      <div class="audio-controls-group">
+        <button id="mute-button" class="mute-button" type="button" aria-pressed="false">
+          Mute Audio
         </button>
-        <div class="audio-controls-group" aria-label="Audio controls">
-          <button id="mute-button" class="mute-button" type="button" aria-pressed="false">
-            Mute Audio
-          </button>
-          <label class="volume-control" for="volume-slider">
-            <span class="volume-label">Vol</span>
-            <input
-              id="volume-slider"
-              class="volume-slider"
-              type="range"
-              min="0"
-              max="100"
-              value="75"
-              aria-label="Master audio volume"
-            />
-          </label>
-        </div>
-        <p id="status-message" class="status-message" role="status" aria-live="polite">
-          Press Start Game to enter Stage 1.
-        </p>
+        <label class="volume-control" for="volume-slider">
+          <span class="volume-label">Vol</span>
+          <input
+            id="volume-slider"
+            class="volume-slider"
+            type="range"
+            min="0"
+            max="100"
+            value="75"
+            aria-label="Master audio volume"
+          />
+        </label>
       </div>
-    </header>
+    </div>
 
-    <section class="game-stage" aria-label="Main game stage">
-      <div class="hud-bar" aria-label="Game status HUD">
+    <!-- SCREEN 1: HOME SCREEN (Shown ONLY in MENU state) -->
+    <section
+      id="home-screen"
+      class="game-screen home-screen is-active"
+      aria-label="Dance Escape Home Screen"
+    >
+      <div class="home-hero-card">
+        <span class="screen-eyebrow">NEON RHYTHM ESCAPE</span>
+        <h1 class="home-title">DANCE ESCAPE</h1>
+        <p class="home-tagline">
+          Match each beat sequence, dodge shifting laser blockers, and conquer all 5 chambers in one continuous run.
+        </p>
+        <div class="home-cta-wrap">
+          <button id="play-button" class="neon-btn neon-btn-hero" type="button">
+            START GAME
+          </button>
+        </div>
+      </div>
+
+      <div class="home-roadmap-section" aria-label="5-Stage Progression Overview">
+        <h2 class="roadmap-heading">5-Stage Escape Route</h2>
+        <div id="home-level-cards" class="home-level-cards" aria-label="Ordered list of levels 1 through 5">
+          <!-- Populated cleanly from LEVEL_CONFIGS as informational non-clickable cards -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: ACTIVE GAMEPLAY SCREEN (Shown ONLY in PLAYING state) -->
+    <section
+      id="gameplay-screen"
+      class="game-screen gameplay-screen"
+      aria-label="Active Level Gameplay"
+      hidden
+    >
+      <div class="hud-bar" aria-label="Active level HUD">
         <div class="hud-panel">
-          <span class="hud-label">LEVEL :</span>
+          <span class="hud-label">LEVEL</span>
           <span id="hud-level" class="hud-value">1</span>
         </div>
         <div class="hud-panel">
-          <span class="hud-label">DIFFICULTY :</span>
+          <span class="hud-label">DIFFICULTY</span>
           <span id="hud-difficulty" class="hud-value">Easy</span>
         </div>
         <div class="hud-panel">
-          <span class="hud-label">SCORE :</span>
+          <span class="hud-label">SCORE</span>
           <span id="hud-score" class="hud-value">0</span>
         </div>
         <div id="hud-timer-panel" class="hud-panel">
-          <span class="hud-label">TIMER :</span>
+          <span class="hud-label">TIMER</span>
           <span id="hud-timer" class="hud-value">--:--</span>
         </div>
       </div>
 
-      <div id="level-banner" class="level-banner" aria-label="Active level info">
+      <div id="level-banner" class="level-banner" aria-label="Active stage details">
         <div class="level-banner-main">
           <div class="level-title-row">
             <span id="level-title" class="level-title">Level 1 — Training Room</span>
             <span id="level-difficulty" class="level-difficulty">Easy</span>
+            <span id="stage-progress-badge" class="stage-progress-badge">Stage 1 / 5</span>
           </div>
-          <span id="level-description" class="level-description">
-            Move with WASD, complete the Arrow Key sequence, and reach the unlocked exit.
-          </span>
+          <p id="level-description" class="level-description">
+            Move with WASD, enter the arrow sequence, and walk to the unlocked EXIT.
+          </p>
         </div>
-        <div id="stage-progress-badge" class="stage-progress-badge" aria-label="Campaign stage progress">
-          Stage 1 / 5
-        </div>
+        <button id="restart-stage-button" class="neon-btn neon-btn-secondary neon-btn-compact" type="button">
+          Restart (R)
+        </button>
       </div>
 
-      <div
-        id="play-area"
-        class="play-area"
-        aria-label="Central play area"
-      >
+      <div id="play-area" class="play-area" aria-label="Dance floor arena">
         <canvas
           id="game-canvas"
           class="game-canvas"
@@ -97,75 +119,9 @@
           height="500"
           aria-label="Dance Escape game canvas"
         ></canvas>
-
-        <!-- Phase 20: Home Screen, Stage Victory / Final Victory, and Game Over Overlays -->
-        <div id="menu-overlay" class="stage-overlay is-active" role="dialog" aria-label="Dance Escape Home Screen">
-          <div class="overlay-card is-home">
-            <span class="overlay-eyebrow">NEON RHYTHM ESCAPE</span>
-            <h2 class="overlay-title home-title">DANCE ESCAPE</h2>
-            <p class="overlay-tagline">
-              Sync with the beat, weave past patrolling blockers, and conquer all 5 chambers in one run.
-            </p>
-            <div class="home-badges" aria-hidden="true">
-              <span class="home-badge">5 Escalating Stages</span>
-              <span class="home-badge">WASD + Arrow Keys</span>
-              <span class="home-badge">Synth Audio &amp; FX</span>
-            </div>
-            <p id="menu-level-info" class="overlay-subtitle">
-              Stage 1: Training Room (Easy)
-            </p>
-            <div class="overlay-actions">
-              <button id="play-button" class="overlay-btn overlay-btn-hero" type="button">
-                START GAME
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div id="victory-overlay" class="stage-overlay" role="dialog" aria-label="Victory Screen">
-          <div id="victory-card" class="overlay-card is-victory">
-            <span id="victory-eyebrow" class="overlay-eyebrow">STAGE CLEARED</span>
-            <h2 id="victory-title" class="overlay-title">Level 1 Complete!</h2>
-            <p id="victory-summary" class="overlay-subtitle">
-              Training Room cleared! Score: 0
-            </p>
-            <p id="victory-auto-hint" class="overlay-hint">
-              Advancing to the next stage automatically...
-            </p>
-            <div class="overlay-actions">
-              <button id="victory-next-button" class="overlay-btn overlay-btn-primary" type="button">
-                Next Level
-              </button>
-              <button id="victory-restart-button" class="overlay-btn overlay-btn-secondary" type="button">
-                Restart Level
-              </button>
-              <button id="victory-menu-button" class="overlay-btn overlay-btn-secondary" type="button">
-                Home
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div id="gameover-overlay" class="stage-overlay" role="dialog" aria-label="Game Over Screen">
-          <div class="overlay-card is-gameover">
-            <span class="overlay-eyebrow">TIME EXPIRED</span>
-            <h2 id="gameover-title" class="overlay-title">Game Over</h2>
-            <p id="gameover-summary" class="overlay-subtitle">
-              Time's Up! Score: 0
-            </p>
-            <div class="overlay-actions">
-              <button id="gameover-restart-button" class="overlay-btn overlay-btn-primary" type="button">
-                Retry Level
-              </button>
-              <button id="gameover-menu-button" class="overlay-btn overlay-btn-secondary" type="button">
-                Home
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
 
-      <section id="sequence-panel" class="sequence-panel" aria-label="Dance sequence progress">
+      <section id="sequence-panel" class="sequence-panel" aria-label="Active dance sequence">
         <div class="sequence-header">
           <div class="sequence-title-group">
             <span class="sequence-tag">DANCE SEQUENCE</span>
@@ -184,60 +140,97 @@
           </div>
         </div>
 
-        <div id="sequence-steps" class="sequence-steps" aria-label="Sequence steps"></div>
+        <div id="sequence-steps" class="sequence-steps" aria-label="Sequence arrow keycaps"></div>
 
         <p id="sequence-feedback" class="sequence-feedback" role="status" aria-live="polite">
-          Enter moves with Arrow Keys.
+          Enter moves using the Arrow Keys or Dance Keycaps below.
         </p>
       </section>
 
-      <section id="touch-controls" class="touch-controls" aria-label="Touch controls">
-        <div class="touch-pad-group">
-          <span class="touch-pad-label">Move (WASD)</span>
-          <div class="touch-dpad">
-            <button type="button" class="touch-btn touch-up" data-move-dir="up" aria-label="Move up">&#9650;</button>
-            <button type="button" class="touch-btn touch-left" data-move-dir="left" aria-label="Move left">&#9664;</button>
-            <span class="touch-center" aria-hidden="true"></span>
-            <button type="button" class="touch-btn touch-right" data-move-dir="right" aria-label="Move right">&#9654;</button>
-            <button type="button" class="touch-btn touch-down" data-move-dir="down" aria-label="Move down">&#9660;</button>
+      <!-- Single Unified Controls Deck: Distinct WASD Keycaps & Square Dance Arrow Keycaps -->
+      <section id="touch-controls" class="controls-deck" aria-label="Movement and dance controls">
+        <div class="control-group control-group-move">
+          <div class="control-group-header">
+            <span class="control-group-title is-move">Move Controls</span>
+            <span class="control-group-hint">Hold WASD Keys</span>
+          </div>
+          <div class="keycap-pad keycap-pad-move" role="group" aria-label="WASD movement keycaps">
+            <button type="button" class="keycap-btn keycap-move keycap-up" data-move-dir="up" aria-label="Move up (W)">W</button>
+            <button type="button" class="keycap-btn keycap-move keycap-left" data-move-dir="left" aria-label="Move left (A)">A</button>
+            <button type="button" class="keycap-btn keycap-move keycap-down" data-move-dir="down" aria-label="Move down (S)">S</button>
+            <button type="button" class="keycap-btn keycap-move keycap-right" data-move-dir="right" aria-label="Move right (D)">D</button>
           </div>
         </div>
 
-        <div class="touch-pad-group">
-          <span class="touch-pad-label is-dance">Dance (Arrows)</span>
-          <div class="touch-dpad is-dance">
-            <button type="button" class="touch-btn touch-up is-dance" data-dance-dir="up" aria-label="Dance up">&#8593;</button>
-            <button type="button" class="touch-btn touch-left is-dance" data-dance-dir="left" aria-label="Dance left">&#8592;</button>
-            <span class="touch-center is-dance" aria-hidden="true">&#9834;</span>
-            <button type="button" class="touch-btn touch-right is-dance" data-dance-dir="right" aria-label="Dance right">&#8594;</button>
-            <button type="button" class="touch-btn touch-down is-dance" data-dance-dir="down" aria-label="Dance down">&#8595;</button>
+        <div class="control-group control-group-dance">
+          <div class="control-group-header">
+            <span class="control-group-title is-dance">Dance Controls</span>
+            <span class="control-group-hint">Tap Arrow Keys</span>
+          </div>
+          <div class="keycap-pad keycap-pad-dance" role="group" aria-label="Dance arrow keycaps">
+            <button type="button" class="keycap-btn keycap-dance keycap-up" data-dance-dir="up" aria-label="Dance Up">&#8593;</button>
+            <button type="button" class="keycap-btn keycap-dance keycap-left" data-dance-dir="left" aria-label="Dance Left">&#8592;</button>
+            <button type="button" class="keycap-btn keycap-dance keycap-down" data-dance-dir="down" aria-label="Dance Down">&#8595;</button>
+            <button type="button" class="keycap-btn keycap-dance keycap-right" data-dance-dir="right" aria-label="Dance Right">&#8594;</button>
           </div>
         </div>
       </section>
+    </section>
 
-      <footer class="instruction-bar" aria-label="Controls guide">
-        <div class="instruction-item">
-          <span class="instruction-label">Movement:</span>
-          <span class="instruction-keys">
-            <kbd>W</kbd>
-            <kbd>A</kbd>
-            <kbd>S</kbd>
-            <kbd>D</kbd>
-          </span>
+    <!-- SCREEN 3: LEVEL COMPLETE / GRAND VICTORY SCREEN (Shown ONLY in WON state) -->
+    <section
+      id="victory-screen"
+      class="game-screen outcome-screen"
+      role="dialog"
+      aria-label="Victory Screen"
+      hidden
+    >
+      <div id="victory-card" class="outcome-card is-victory">
+        <span id="victory-eyebrow" class="screen-eyebrow">STAGE CLEARED</span>
+        <h2 id="victory-title" class="outcome-title">Level 1 Complete!</h2>
+        <p id="victory-summary" class="outcome-summary">
+          Training Room cleared! Score: 0
+        </p>
+        <p id="victory-auto-hint" class="outcome-hint">
+          Advancing automatically to Level 2...
+        </p>
+        <div class="outcome-actions">
+          <button id="victory-next-button" class="neon-btn neon-btn-primary" type="button">
+            Next Level
+          </button>
+          <button id="victory-restart-button" class="neon-btn neon-btn-secondary" type="button">
+            Restart Level
+          </button>
+          <button id="victory-menu-button" class="neon-btn neon-btn-secondary" type="button">
+            Home
+          </button>
         </div>
-        <div class="instruction-item">
-          <span class="instruction-label">Dance Inputs:</span>
-          <span class="instruction-keys">
-            <kbd>Arrow Keys</kbd>
-          </span>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: GAME OVER SCREEN (Shown ONLY in LOST state) -->
+    <section
+      id="gameover-screen"
+      class="game-screen outcome-screen"
+      role="dialog"
+      aria-label="Game Over Screen"
+      hidden
+    >
+      <div class="outcome-card is-gameover">
+        <span class="screen-eyebrow">TIME EXPIRED</span>
+        <h2 id="gameover-title" class="outcome-title">Game Over</h2>
+        <p id="gameover-summary" class="outcome-summary">
+          Time's Up! Score: 0
+        </p>
+        <div class="outcome-actions">
+          <button id="gameover-restart-button" class="neon-btn neon-btn-primary" type="button">
+            Retry Level
+          </button>
+          <button id="gameover-menu-button" class="neon-btn neon-btn-secondary" type="button">
+            Home
+          </button>
         </div>
-        <div class="instruction-item">
-          <span class="instruction-label">Restart:</span>
-          <span class="instruction-keys">
-            <kbd>R</kbd>
-          </span>
-        </div>
-      </footer>
+      </div>
     </section>
   </main>
 </body>

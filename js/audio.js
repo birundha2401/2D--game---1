@@ -101,7 +101,9 @@
       }
 
       if (this.ctx.state === "suspended" && typeof this.ctx.resume === "function") {
-        this.ctx.resume().catch(function () {});
+        this.ctx.resume().then(() => {
+          this.applyMasterGain();
+        }).catch(function () {});
       }
 
       return true;
@@ -121,6 +123,7 @@
         return this.volume;
       }
 
+      this.ensureContext();
       this.volume = clamped;
       if (this.volume > 0 && this.muted) {
         this.muted = false;
@@ -132,6 +135,9 @@
     }
 
     setMuted(nextMuted) {
+      if (!nextMuted) {
+        this.ensureContext();
+      }
       this.muted = Boolean(nextMuted);
       this.applyMasterGain();
       this.syncUI();
@@ -154,7 +160,7 @@
 
     syncUI() {
       if (this.muteButton) {
-        this.muteButton.textContent = this.muted ? "Unmute" : "Mute";
+        this.muteButton.textContent = this.muted ? "Unmute Audio" : "Mute Audio";
         this.muteButton.setAttribute("aria-pressed", String(this.muted));
         if (this.muteButton.classList) {
           this.muteButton.classList.toggle("is-muted", this.muted);

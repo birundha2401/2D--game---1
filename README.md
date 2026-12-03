@@ -19,10 +19,10 @@
 
 | Action | Desktop Keyboard | Mobile / Tablet Touch |
 | :--- | :--- | :--- |
-| **Move Player** | `W`, `A`, `S`, `D` | Left On-Screen D-Pad |
-| **Dance Input** | `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` | Right On-Screen Dance Arrows |
-| **Restart Active Stage** | `R` (or `Restart Level` / `Retry Level`) | Tap `Start Game` / Overlay Button |
-| **Audio** | Header `Mute Audio` button & `Vol` slider | Tap `Mute Audio` / Adjust slider |
+| **Move Player** | `W`, `A`, `S`, `D` | Left Cyan WASD Keycaps (`W A S D`) |
+| **Dance Input** | `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` | Right Magenta Arrow Keycaps (`↑ ↓ ← →`) |
+| **Restart Active Stage** | `R` or `Restart (R)` button | Tap `Restart (R)` / `Retry Level` |
+| **Audio** | Top `Mute Audio` button & `Vol` slider | Tap `Mute Audio` / Adjust slider |
 
 ## Project Structure
 
